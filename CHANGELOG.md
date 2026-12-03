@@ -6,9 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-02
+
 ### Changed
 
 - PermID backfill now runs only during asset runs, performed by each asset provider (Massive `Stock Tickers`, EODHD `Stock Tickers`, Sharadar `Tickers`, Tiingo `Stock Tickers`, iShares holdings) for the asset table it owns. Previously a blanket backfill ran after every successful subscription run, so EOD, fundamentals, ratings, and other non-asset runs spent Refinitiv PermID API quota for no reason. Those runs no longer touch the PermID API.
+
+### Fixed
+
+- Index universes no longer include an asset before its listing date, or on or after its delisting date.
 
 ## [0.7.1] - 2026-06-07
 
@@ -221,7 +227,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `pvdata run` respects the `--lookback` flag for SEC imports.
 - SEC fundamentals accuracy improvements across many filer types.
 
-[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.7.2...HEAD
+[0.7.2]: https://github.com/penny-vault/pvdata/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/penny-vault/pvdata/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/penny-vault/pvdata/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/penny-vault/pvdata/compare/v0.5.3...v0.6.0
