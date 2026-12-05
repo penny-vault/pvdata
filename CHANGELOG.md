@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Subscription record counts are updated again after runs on subscriptions with more than about 2.1 billion records, such as Massive 1-Minute Bars. Previously every run logged "failed to update subscription stats" and the subscription's total records and last run were never recorded.
+
 ## [0.8.1] - 2026-12-05
 
 ### Fixed
