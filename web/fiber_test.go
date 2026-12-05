@@ -55,18 +55,16 @@ var _ = Describe("Fiber app", func() {
 		Expect(body).To(Equal(string(index)))
 	})
 
-	It("serves embedded asset files", func() {
-		entries, err := fs.ReadDir(uiAssets, "ui/dist/assets")
-		Expect(err).NotTo(HaveOccurred())
-		Expect(entries).NotTo(BeEmpty())
-
-		asset, err := fs.ReadFile(uiAssets, "ui/dist/assets/"+entries[0].Name())
+	// only index.html is committed under ui/dist, so it is the one file
+	// guaranteed to be embedded in every build
+	It("serves embedded files by path", func() {
+		index, err := fs.ReadFile(uiAssets, "ui/dist/index.html")
 		Expect(err).NotTo(HaveOccurred())
 
-		resp, body := send(httptest.NewRequest(http.MethodGet, "/assets/"+entries[0].Name(), nil))
+		resp, body := send(httptest.NewRequest(http.MethodGet, "/index.html", nil))
 
 		Expect(resp.StatusCode).To(Equal(http.StatusOK))
-		Expect(body).To(Equal(string(asset)))
+		Expect(body).To(Equal(string(index)))
 	})
 
 	It("serves the public config as JSON", func() {
