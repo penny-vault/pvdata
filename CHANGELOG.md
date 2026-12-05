@@ -6,9 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-05
+
 ### Fixed
 
 - `pvdata serve` now picks up subscriptions enabled, disabled, or rescheduled outside the web UI (for example with `pvdata enable`) within a minute. Previously a subscription enabled that way never ran on its schedule until the server restarted.
+- Massive Stock Tickers runs now also refresh assets that have no listed date, so new listings get their listed date once Massive publishes it. Assets missing branding or a listed date are picked at random each run, so ones that never get these fields no longer take every refresh slot.
+- Massive 1-Minute Bars runs now honor `--end-date` and start on `--start-date`. Previously they ignored `--end-date` and always ran through today, and started one day before `--start-date`.
 
 ## [0.8.0] - 2026-12-05
 
@@ -253,7 +257,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `pvdata run` respects the `--lookback` flag for SEC imports.
 - SEC fundamentals accuracy improvements across many filer types.
 
-[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/penny-vault/pvdata/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/penny-vault/pvdata/compare/v0.7.3...v0.8.0
 [0.7.3]: https://github.com/penny-vault/pvdata/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/penny-vault/pvdata/compare/v0.7.1...v0.7.2
