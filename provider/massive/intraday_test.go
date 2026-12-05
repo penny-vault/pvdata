@@ -22,6 +22,36 @@ import (
 )
 
 var _ = Describe("Flat-files 1-minute helpers", func() {
+	Describe("minuteDateRange", func() {
+		day := func(year int, month time.Month, d int) time.Time {
+			return time.Date(year, month, d, 0, 0, 0, 0, time.UTC)
+		}
+		now := time.Date(2026, 12, 5, 16, 20, 0, 0, time.UTC)
+
+		It("loads only the start date when --end-date is the next day", func() {
+			endDate := day(2026, 9, 2)
+			lookback := endDate.Sub(day(2026, 9, 1)) // as pvdata run computes it
+
+			start, last := minuteDateRange(now, lookback, endDate, true)
+			Expect(start).To(Equal(day(2026, 9, 1)))
+			Expect(last).To(Equal(day(2026, 9, 1)))
+		})
+
+		It("starts on --start-date and runs through today without --end-date", func() {
+			lookback := now.Sub(day(2026, 9, 3)) // as pvdata run computes it
+
+			start, last := minuteDateRange(now, lookback, time.Time{}, false)
+			Expect(start).To(Equal(day(2026, 9, 3)))
+			Expect(last).To(Equal(day(2026, 12, 5)))
+		})
+
+		It("covers the last week by default", func() {
+			start, last := minuteDateRange(now, defaultMinuteLookback, time.Time{}, false)
+			Expect(start).To(Equal(day(2026, 11, 28)))
+			Expect(last).To(Equal(day(2026, 12, 5)))
+		})
+	})
+
 	Describe("minuteAggsKey", func() {
 		It("zero-pads single-digit months", func() {
 			d := time.Date(2026, 5, 8, 0, 0, 0, 0, time.UTC)
