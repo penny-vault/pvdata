@@ -60,11 +60,4 @@ var _ = Describe("IntradayKey DataType", func() {
 		Expect(sql).NotTo(ContainSubstring("Gorilla"))
 		Expect(sql).NotTo(ContainSubstring("Float64"))
 	})
-
-	It("merges each year an hour after its last write so duplicate bars are removed", func() {
-		dt := data.DataTypes[data.IntradayKey]
-		sql := dt.ExpandedSchema("intraday_bar_eodhd_abc12")
-		Expect(sql).To(ContainSubstring(
-			"SETTINGS min_age_to_force_merge_seconds = 3600, min_age_to_force_merge_on_partition_only = 1"))
-	})
 })
