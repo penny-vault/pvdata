@@ -21,6 +21,7 @@ import (
 	"github.com/go-co-op/gocron/v2"
 	"github.com/google/uuid"
 	"github.com/penny-vault/pvdata/library"
+	"github.com/rs/zerolog/log"
 )
 
 // SubscriptionRunner is invoked by Scheduler when a subscription's cron
@@ -37,7 +38,12 @@ type Scheduler struct {
 	runner SubscriptionRunner
 
 	mu   sync.Mutex
-	jobs map[uuid.UUID]uuid.UUID
+	jobs map[uuid.UUID]scheduledJob
+}
+
+type scheduledJob struct {
+	id       uuid.UUID
+	schedule string
 }
 
 // NewScheduler wraps the given gocron.Scheduler. The runner is called on
@@ -46,7 +52,7 @@ func NewScheduler(inner gocron.Scheduler, runner SubscriptionRunner) *Scheduler 
 	return &Scheduler{
 		inner:  inner,
 		runner: runner,
-		jobs:   make(map[uuid.UUID]uuid.UUID),
+		jobs:   make(map[uuid.UUID]scheduledJob),
 	}
 }
 
@@ -60,12 +66,76 @@ func (s *Scheduler) Schedule(sub *library.Subscription) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if existing, ok := s.jobs[sub.ID]; ok {
-		if err := s.inner.RemoveJob(existing); err != nil && !errors.Is(err, gocron.ErrJobNotFound) {
-			return err
+	return s.schedule(sub)
+}
+
+// Unschedule removes the cron job registered for the subscription, if any.
+func (s *Scheduler) Unschedule(subID uuid.UUID) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	return s.unschedule(subID)
+}
+
+// Sync makes the scheduled jobs match subs: active subscriptions with a
+// schedule are added or updated, and every other job is removed. It picks up
+// changes made outside the web API, such as `pvdata enable` and `pvdata disable`.
+func (s *Scheduler) Sync(subs []*library.Subscription) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	var errs []error
+
+	wanted := make(map[uuid.UUID]bool, len(subs))
+
+	for _, sub := range subs {
+		if !sub.Active || sub.Schedule == "" {
+			continue
 		}
 
-		delete(s.jobs, sub.ID)
+		wanted[sub.ID] = true
+
+		if existing, ok := s.jobs[sub.ID]; ok && existing.schedule == sub.Schedule {
+			continue
+		}
+
+		if err := s.schedule(sub); err != nil {
+			errs = append(errs, err)
+
+			continue
+		}
+
+		log.Info().Str("subscription", sub.Name).Str("schedule", sub.Schedule).Msg("scheduled subscription")
+	}
+
+	for subID := range s.jobs {
+		if wanted[subID] {
+			continue
+		}
+
+		if err := s.unschedule(subID); err != nil {
+			errs = append(errs, err)
+
+			continue
+		}
+
+		log.Info().Str("subscription_id", subID.String()).Msg("unscheduled subscription")
+	}
+
+	return errors.Join(errs...)
+}
+
+// Len returns the number of scheduled subscriptions.
+func (s *Scheduler) Len() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	return len(s.jobs)
+}
+
+func (s *Scheduler) schedule(sub *library.Subscription) error {
+	if err := s.unschedule(sub.ID); err != nil {
+		return err
 	}
 
 	subID := sub.ID
@@ -80,22 +150,18 @@ func (s *Scheduler) Schedule(sub *library.Subscription) error {
 		return err
 	}
 
-	s.jobs[sub.ID] = job.ID()
+	s.jobs[sub.ID] = scheduledJob{id: job.ID(), schedule: sub.Schedule}
 
 	return nil
 }
 
-// Unschedule removes the cron job registered for the subscription, if any.
-func (s *Scheduler) Unschedule(subID uuid.UUID) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
+func (s *Scheduler) unschedule(subID uuid.UUID) error {
 	existing, ok := s.jobs[subID]
 	if !ok {
 		return nil
 	}
 
-	if err := s.inner.RemoveJob(existing); err != nil && !errors.Is(err, gocron.ErrJobNotFound) {
+	if err := s.inner.RemoveJob(existing.id); err != nil && !errors.Is(err, gocron.ErrJobNotFound) {
 		return err
 	}
 
