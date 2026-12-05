@@ -20,7 +20,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
 	"github.com/penny-vault/pvdata/checks"
 	"github.com/penny-vault/pvdata/library"
@@ -30,7 +30,7 @@ import (
 const qualityCheckKey = "__quality_check__"
 
 // TriggerQualityCheck starts a data quality audit in the background.
-func TriggerQualityCheck(c *fiber.Ctx) error {
+func TriggerQualityCheck(c fiber.Ctx) error {
 	myLibrary := getLibrary(c)
 	registry := getRegistry(c)
 
@@ -48,7 +48,7 @@ func TriggerQualityCheck(c *fiber.Ctx) error {
 }
 
 // QualityCheckEvents streams SSE for an active quality check.
-func QualityCheckEvents(c *fiber.Ctx) error {
+func QualityCheckEvents(c fiber.Ctx) error {
 	registry := getRegistry(c)
 
 	run, ok := registry.Load(qualityCheckKey)
@@ -64,7 +64,7 @@ func QualityCheckEvents(c *fiber.Ctx) error {
 	c.Set("Connection", "keep-alive")
 	c.Set("X-Accel-Buffering", "no")
 
-	c.Context().SetBodyStreamWriter(func(w *bufio.Writer) {
+	c.RequestCtx().SetBodyStreamWriter(func(w *bufio.Writer) {
 		for {
 			select {
 			case evt, ok := <-run.events:

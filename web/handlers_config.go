@@ -15,7 +15,7 @@
 package web
 
 import (
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"github.com/penny-vault/pvdata/pkginfo"
 	"github.com/spf13/viper"
 )
@@ -33,7 +33,7 @@ type PublicConfig struct {
 }
 
 // GetPublicConfig returns the runtime config payload consumed by the SPA.
-func GetPublicConfig(c *fiber.Ctx) error {
+func GetPublicConfig(c fiber.Ctx) error {
 	return c.JSON(PublicConfig{
 		AuthIssuer:   viper.GetString("auth.issuer"),
 		AuthClientID: viper.GetString("auth.client_id"),

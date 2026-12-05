@@ -18,7 +18,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"github.com/gosimple/slug"
 	"github.com/penny-vault/pvdata/healthcheck"
 	"github.com/penny-vault/pvdata/library"
@@ -52,14 +52,14 @@ type UpdateSubscriptionRequest struct {
 }
 
 // getLibrary retrieves the shared library connection pool from request context.
-func getLibrary(c *fiber.Ctx) *library.Library {
+func getLibrary(c fiber.Ctx) *library.Library {
 	return c.Locals("library").(*library.Library)
 }
 
 // getScheduler retrieves the subscription scheduler from request context.
 // Returns nil when the scheduler was not wired in (e.g. tests with a bare
 // Fiber app).
-func getScheduler(c *fiber.Ctx) *Scheduler {
+func getScheduler(c fiber.Ctx) *Scheduler {
 	v := c.Locals("scheduler")
 	if v == nil {
 		return nil
@@ -69,10 +69,10 @@ func getScheduler(c *fiber.Ctx) *Scheduler {
 }
 
 // GetSubscriptions returns all subscriptions.
-func GetSubscriptions(c *fiber.Ctx) error {
+func GetSubscriptions(c fiber.Ctx) error {
 	myLibrary := getLibrary(c)
 
-	subscriptions, err := myLibrary.Subscriptions(c.UserContext())
+	subscriptions, err := myLibrary.Subscriptions(c.Context())
 	if err != nil {
 		log.Error().Err(err).Msg("could not load subscriptions")
 
@@ -86,11 +86,11 @@ func GetSubscriptions(c *fiber.Ctx) error {
 }
 
 // GetSubscription returns a single subscription by ID prefix.
-func GetSubscription(c *fiber.Ctx) error {
+func GetSubscription(c fiber.Ctx) error {
 	id := c.Params("id")
 	myLibrary := getLibrary(c)
 
-	sub, err := myLibrary.SubscriptionFromID(c.UserContext(), id)
+	sub, err := myLibrary.SubscriptionFromID(c.Context(), id)
 	if err != nil {
 		log.Error().Err(err).Str("ID", id).Msg("subscription not found")
 
@@ -104,9 +104,9 @@ func GetSubscription(c *fiber.Ctx) error {
 }
 
 // CreateSubscription creates a new subscription from JSON body.
-func CreateSubscription(c *fiber.Ctx) error {
+func CreateSubscription(c fiber.Ctx) error {
 	var req CreateSubscriptionRequest
-	if err := c.BodyParser(&req); err != nil {
+	if err := c.Bind().Body(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(HttpError{
 			Code:    "400",
 			Message: "invalid request body",
@@ -170,7 +170,7 @@ func CreateSubscription(c *fiber.Ctx) error {
 		sub.HealthCheckID = req.HealthCheckID
 	}
 
-	if err := sub.Save(c.UserContext()); err != nil {
+	if err := sub.Save(c.Context()); err != nil {
 		log.Error().Err(err).Msg("could not save subscription")
 
 		return c.Status(fiber.StatusInternalServerError).JSON(HttpError{
@@ -194,11 +194,11 @@ func CreateSubscription(c *fiber.Ctx) error {
 }
 
 // UpdateSubscription updates fields on an existing subscription.
-func UpdateSubscription(c *fiber.Ctx) error {
+func UpdateSubscription(c fiber.Ctx) error {
 	id := c.Params("id")
 
 	var req UpdateSubscriptionRequest
-	if err := c.BodyParser(&req); err != nil {
+	if err := c.Bind().Body(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(HttpError{
 			Code:    "400",
 			Message: "invalid request body",
@@ -206,7 +206,7 @@ func UpdateSubscription(c *fiber.Ctx) error {
 	}
 
 	myLibrary := getLibrary(c)
-	ctx := c.UserContext()
+	ctx := c.Context()
 
 	sub, err := myLibrary.SubscriptionFromID(ctx, id)
 	if err != nil {
@@ -346,10 +346,10 @@ func UpdateSubscription(c *fiber.Ctx) error {
 }
 
 // DeleteSubscription deletes a subscription by ID.
-func DeleteSubscription(c *fiber.Ctx) error {
+func DeleteSubscription(c fiber.Ctx) error {
 	id := c.Params("id")
 	myLibrary := getLibrary(c)
-	ctx := c.UserContext()
+	ctx := c.Context()
 
 	sub, err := myLibrary.SubscriptionFromID(ctx, id)
 	if err != nil {
@@ -380,10 +380,10 @@ func DeleteSubscription(c *fiber.Ctx) error {
 }
 
 // ActivateSubscription activates a subscription by ID.
-func ActivateSubscription(c *fiber.Ctx) error {
+func ActivateSubscription(c fiber.Ctx) error {
 	id := c.Params("id")
 	myLibrary := getLibrary(c)
-	ctx := c.UserContext()
+	ctx := c.Context()
 
 	sub, err := myLibrary.SubscriptionFromID(ctx, id)
 	if err != nil {
@@ -416,10 +416,10 @@ func ActivateSubscription(c *fiber.Ctx) error {
 }
 
 // DeactivateSubscription deactivates a subscription by ID.
-func DeactivateSubscription(c *fiber.Ctx) error {
+func DeactivateSubscription(c fiber.Ctx) error {
 	id := c.Params("id")
 	myLibrary := getLibrary(c)
-	ctx := c.UserContext()
+	ctx := c.Context()
 
 	sub, err := myLibrary.SubscriptionFromID(ctx, id)
 	if err != nil {

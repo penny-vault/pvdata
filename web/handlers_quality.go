@@ -18,7 +18,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
 )
@@ -59,16 +59,16 @@ type QualitySummaryRow struct {
 }
 
 // GetQualityIssues returns paginated data quality issues with optional filters.
-func GetQualityIssues(c *fiber.Ctx) error {
-	limit := c.QueryInt("limit", 50)
-	offset := c.QueryInt("offset", 0)
+func GetQualityIssues(c fiber.Ctx) error {
+	limit := fiber.Query[int](c, "limit", 50)
+	offset := fiber.Query[int](c, "offset", 0)
 	severity := c.Query("severity")
 	dataType := c.Query("data_type")
 	checkName := c.Query("check_name")
 	ticker := c.Query("ticker")
 
 	myLibrary := getLibrary(c)
-	ctx := c.UserContext()
+	ctx := c.Context()
 
 	conn, err := myLibrary.AcquireWithTimeout(ctx)
 	if err != nil {
@@ -207,9 +207,9 @@ func GetQualityIssues(c *fiber.Ctx) error {
 }
 
 // GetQualitySummary returns counts of issues grouped by check_name, severity, and data_type.
-func GetQualitySummary(c *fiber.Ctx) error {
+func GetQualitySummary(c fiber.Ctx) error {
 	myLibrary := getLibrary(c)
-	ctx := c.UserContext()
+	ctx := c.Context()
 
 	conn, err := myLibrary.AcquireWithTimeout(ctx)
 	if err != nil {

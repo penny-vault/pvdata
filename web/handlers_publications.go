@@ -15,7 +15,7 @@
 package web
 
 import (
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
 	"github.com/penny-vault/pvdata/data"
 	"github.com/penny-vault/pvdata/library"
@@ -76,9 +76,9 @@ type UpdatePublicationRequest struct {
 }
 
 // GetPublications returns all published views as summaries.
-func GetPublications(c *fiber.Ctx) error {
+func GetPublications(c fiber.Ctx) error {
 	myLibrary := getLibrary(c)
-	ctx := c.UserContext()
+	ctx := c.Context()
 
 	conn, err := myLibrary.AcquireWithTimeout(ctx)
 	if err != nil {
@@ -116,9 +116,9 @@ func GetPublications(c *fiber.Ctx) error {
 }
 
 // CreatePublication creates a new empty published view for a data type.
-func CreatePublication(c *fiber.Ctx) error {
+func CreatePublication(c fiber.Ctx) error {
 	var req CreatePublicationRequest
-	if err := c.BodyParser(&req); err != nil {
+	if err := c.Bind().Body(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(HttpError{
 			Code:    "400",
 			Message: "invalid request body",
@@ -134,7 +134,7 @@ func CreatePublication(c *fiber.Ctx) error {
 	}
 
 	myLibrary := getLibrary(c)
-	ctx := c.UserContext()
+	ctx := c.Context()
 
 	conn, err := myLibrary.AcquireWithTimeout(ctx)
 	if err != nil {
@@ -167,7 +167,7 @@ func CreatePublication(c *fiber.Ctx) error {
 }
 
 // GetPublication returns a single published view with enriched source metadata.
-func GetPublication(c *fiber.Ctx) error {
+func GetPublication(c fiber.Ctx) error {
 	idStr := c.Params("id")
 
 	id, err := uuid.Parse(idStr)
@@ -179,7 +179,7 @@ func GetPublication(c *fiber.Ctx) error {
 	}
 
 	myLibrary := getLibrary(c)
-	ctx := c.UserContext()
+	ctx := c.Context()
 
 	conn, err := myLibrary.AcquireWithTimeout(ctx)
 	if err != nil {
@@ -224,7 +224,7 @@ func GetPublication(c *fiber.Ctx) error {
 }
 
 // UpdatePublication updates the sources of a published view.
-func UpdatePublication(c *fiber.Ctx) error {
+func UpdatePublication(c fiber.Ctx) error {
 	idStr := c.Params("id")
 
 	id, err := uuid.Parse(idStr)
@@ -236,7 +236,7 @@ func UpdatePublication(c *fiber.Ctx) error {
 	}
 
 	var req UpdatePublicationRequest
-	if err := c.BodyParser(&req); err != nil {
+	if err := c.Bind().Body(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(HttpError{
 			Code:    "400",
 			Message: "invalid request body",
@@ -244,7 +244,7 @@ func UpdatePublication(c *fiber.Ctx) error {
 	}
 
 	myLibrary := getLibrary(c)
-	ctx := c.UserContext()
+	ctx := c.Context()
 
 	conn, err := myLibrary.AcquireWithTimeout(ctx)
 	if err != nil {
@@ -300,7 +300,7 @@ func UpdatePublication(c *fiber.Ctx) error {
 }
 
 // DeletePublication deletes a published view and its database view.
-func DeletePublication(c *fiber.Ctx) error {
+func DeletePublication(c fiber.Ctx) error {
 	idStr := c.Params("id")
 
 	id, err := uuid.Parse(idStr)
@@ -312,7 +312,7 @@ func DeletePublication(c *fiber.Ctx) error {
 	}
 
 	myLibrary := getLibrary(c)
-	ctx := c.UserContext()
+	ctx := c.Context()
 
 	conn, err := myLibrary.AcquireWithTimeout(ctx)
 	if err != nil {
@@ -349,7 +349,7 @@ func DeletePublication(c *fiber.Ctx) error {
 }
 
 // GetPublicationCandidates returns subscription tables eligible as sources.
-func GetPublicationCandidates(c *fiber.Ctx) error {
+func GetPublicationCandidates(c fiber.Ctx) error {
 	idStr := c.Params("id")
 
 	id, err := uuid.Parse(idStr)
@@ -361,7 +361,7 @@ func GetPublicationCandidates(c *fiber.Ctx) error {
 	}
 
 	myLibrary := getLibrary(c)
-	ctx := c.UserContext()
+	ctx := c.Context()
 
 	conn, err := myLibrary.AcquireWithTimeout(ctx)
 	if err != nil {
@@ -429,9 +429,9 @@ func GetPublicationCandidates(c *fiber.Ctx) error {
 }
 
 // GetAvailablePublicationTypes returns data types that can have new published views.
-func GetAvailablePublicationTypes(c *fiber.Ctx) error {
+func GetAvailablePublicationTypes(c fiber.Ctx) error {
 	myLibrary := getLibrary(c)
-	ctx := c.UserContext()
+	ctx := c.Context()
 
 	conn, err := myLibrary.AcquireWithTimeout(ctx)
 	if err != nil {

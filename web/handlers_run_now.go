@@ -22,19 +22,19 @@ import (
 	"strings"
 	"time"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"github.com/penny-vault/pvdata/provider"
 	"github.com/rs/zerolog/log"
 )
 
 // getRegistry retrieves the RunRegistry from request context.
-func getRegistry(c *fiber.Ctx) *RunRegistry {
+func getRegistry(c fiber.Ctx) *RunRegistry {
 	return c.Locals("registry").(*RunRegistry)
 }
 
 // getLogCapture retrieves the LogCapture sink from request context. Returns
 // nil if log capture is not configured (e.g. tests).
-func getLogCapture(c *fiber.Ctx) *LogCapture {
+func getLogCapture(c fiber.Ctx) *LogCapture {
 	v := c.Locals("logCapture")
 	if v == nil {
 		return nil
@@ -45,11 +45,11 @@ func getLogCapture(c *fiber.Ctx) *LogCapture {
 
 // TriggerRun starts an on-demand run for a subscription.
 // Accepts optional query param: ?lookback=30d (e.g. "7d", "30d", "365d"). Default: 14d.
-func TriggerRun(c *fiber.Ctx) error {
+func TriggerRun(c fiber.Ctx) error {
 	id := c.Params("id")
 	myLibrary := getLibrary(c)
 	registry := getRegistry(c)
-	ctx := c.UserContext()
+	ctx := c.Context()
 
 	sub, err := myLibrary.SubscriptionFromID(ctx, id)
 	if err != nil {
@@ -116,12 +116,12 @@ func TriggerRun(c *fiber.Ctx) error {
 // completes its in-flight HTTP/sleep) and is detached from the registry so a
 // new run can be triggered. Without force the context is cancelled and the
 // goroutine is allowed to finalise the row itself on the way out.
-func CancelRun(c *fiber.Ctx) error {
+func CancelRun(c fiber.Ctx) error {
 	id := c.Params("id")
 	myLibrary := getLibrary(c)
 	registry := getRegistry(c)
 
-	sub, err := myLibrary.SubscriptionFromID(c.UserContext(), id)
+	sub, err := myLibrary.SubscriptionFromID(c.Context(), id)
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(HttpError{
 			Code:    "404",
@@ -139,7 +139,7 @@ func CancelRun(c *fiber.Ctx) error {
 		})
 	}
 
-	force := c.QueryBool("force", false)
+	force := fiber.Query[bool](c, "force", false)
 
 	run.cancelled.Store(true)
 
@@ -156,7 +156,7 @@ func CancelRun(c *fiber.Ctx) error {
 	run.detached.Store(true)
 
 	if ridPtr := run.runID.Load(); ridPtr != nil && *ridPtr != "" {
-		if err := myLibrary.MarkRunCancelled(c.UserContext(), *ridPtr); err != nil {
+		if err := myLibrary.MarkRunCancelled(c.Context(), *ridPtr); err != nil {
 			log.Warn().Err(err).Str("subscription", sub.Name).Msg("could not mark run cancelled in DB")
 		}
 	}
@@ -171,12 +171,12 @@ func CancelRun(c *fiber.Ctx) error {
 // RunStatus reports whether a run is currently active for a subscription.
 // Used by the UI to auto-attach SSE on page load if a run started elsewhere
 // (e.g. by the scheduler).
-func RunStatus(c *fiber.Ctx) error {
+func RunStatus(c fiber.Ctx) error {
 	id := c.Params("id")
 	myLibrary := getLibrary(c)
 	registry := getRegistry(c)
 
-	sub, err := myLibrary.SubscriptionFromID(c.UserContext(), id)
+	sub, err := myLibrary.SubscriptionFromID(c.Context(), id)
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(HttpError{
 			Code:    "404",
@@ -229,13 +229,13 @@ func parseLookback(s string) (time.Duration, error) {
 }
 
 // RunEvents streams Server-Sent Events for an active subscription run.
-func RunEvents(c *fiber.Ctx) error {
+func RunEvents(c fiber.Ctx) error {
 	id := c.Params("id")
 	myLibrary := getLibrary(c)
 	registry := getRegistry(c)
 
 	// Resolve full subscription ID from prefix
-	sub, err := myLibrary.SubscriptionFromID(c.UserContext(), id)
+	sub, err := myLibrary.SubscriptionFromID(c.Context(), id)
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(HttpError{
 			Code:    "404",
@@ -258,7 +258,7 @@ func RunEvents(c *fiber.Ctx) error {
 	c.Set("Connection", "keep-alive")
 	c.Set("X-Accel-Buffering", "no")
 
-	c.Context().SetBodyStreamWriter(func(w *bufio.Writer) {
+	c.RequestCtx().SetBodyStreamWriter(func(w *bufio.Writer) {
 		for {
 			select {
 			case evt, ok := <-run.events:

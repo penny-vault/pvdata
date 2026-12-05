@@ -24,7 +24,7 @@ import (
 	"time"
 
 	chdriver "github.com/ClickHouse/clickhouse-go/v2/lib/driver"
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/parquet-go/parquet-go"
@@ -56,9 +56,9 @@ const (
 )
 
 // ExecuteSQL runs a user-provided SQL query in a read-only transaction.
-func ExecuteSQL(c *fiber.Ctx) error {
+func ExecuteSQL(c fiber.Ctx) error {
 	var req SQLRequest
-	if err := c.BodyParser(&req); err != nil {
+	if err := c.Bind().Body(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(HttpError{
 			Code:    "400",
 			Message: "invalid request body",
@@ -74,7 +74,7 @@ func ExecuteSQL(c *fiber.Ctx) error {
 
 	myLibrary := getLibrary(c)
 
-	result, err := dispatchQuery(c.UserContext(), myLibrary, req)
+	result, err := dispatchQuery(c.Context(), myLibrary, req)
 	if err != nil {
 		log.Error().Err(err).Msg("SQL query execution failed")
 
@@ -88,9 +88,9 @@ func ExecuteSQL(c *fiber.Ctx) error {
 }
 
 // ExportSQL runs a SQL query and exports results as CSV or Parquet.
-func ExportSQL(c *fiber.Ctx) error {
+func ExportSQL(c fiber.Ctx) error {
 	var req SQLRequest
-	if err := c.BodyParser(&req); err != nil {
+	if err := c.Bind().Body(&req); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(HttpError{
 			Code:    "400",
 			Message: "invalid request body",
@@ -107,7 +107,7 @@ func ExportSQL(c *fiber.Ctx) error {
 	format := c.Query("format", "csv")
 	myLibrary := getLibrary(c)
 
-	result, err := dispatchQuery(c.UserContext(), myLibrary, req)
+	result, err := dispatchQuery(c.Context(), myLibrary, req)
 	if err != nil {
 		log.Error().Err(err).Msg("SQL export query execution failed")
 
@@ -126,7 +126,7 @@ func ExportSQL(c *fiber.Ctx) error {
 }
 
 // exportCSV writes the query result as a CSV file response.
-func exportCSV(c *fiber.Ctx, result *queryResult) error {
+func exportCSV(c fiber.Ctx, result *queryResult) error {
 	var buf bytes.Buffer
 
 	w := csv.NewWriter(&buf)
@@ -170,7 +170,7 @@ func exportCSV(c *fiber.Ctx, result *queryResult) error {
 }
 
 // exportParquet writes the query result as a Parquet file response.
-func exportParquet(c *fiber.Ctx, result *queryResult) error {
+func exportParquet(c fiber.Ctx, result *queryResult) error {
 	var buf bytes.Buffer
 
 	// Build schema with all-string columns using parquet.Group

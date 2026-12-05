@@ -19,7 +19,7 @@ import (
 	"regexp"
 	"slices"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"github.com/penny-vault/pvdata/data"
 	"github.com/rs/zerolog/log"
 )
@@ -78,12 +78,12 @@ func indexedColumnsForDataType(datatype string) []string {
 }
 
 // GetSubscriptionData queries dynamic data from a subscription's data table.
-func GetSubscriptionData(c *fiber.Ctx) error {
+func GetSubscriptionData(c fiber.Ctx) error {
 	id := c.Params("id")
 	datatype := c.Params("datatype")
 
 	myLibrary := getLibrary(c)
-	ctx := c.UserContext()
+	ctx := c.Context()
 
 	sub, err := myLibrary.SubscriptionFromID(ctx, id)
 	if err != nil {
@@ -120,8 +120,8 @@ func GetSubscriptionData(c *fiber.Ctx) error {
 		})
 	}
 
-	limit := c.QueryInt("limit", 100)
-	offset := c.QueryInt("offset", 0)
+	limit := fiber.Query[int](c, "limit", 100)
+	offset := fiber.Query[int](c, "offset", 0)
 	search := c.Query("q")
 	sort := c.Query("sort", "")
 	order := c.Query("order", "")

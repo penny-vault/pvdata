@@ -17,12 +17,10 @@ package web
 import (
 	"embed"
 	"io/fs"
-	"net/http"
 
-	"github.com/gofiber/fiber/v2/middleware/filesystem"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/static"
 	"github.com/rs/zerolog/log"
-
-	"github.com/gofiber/fiber/v2"
 )
 
 //go:embed ui/dist/*
@@ -31,7 +29,7 @@ var uiAssets embed.FS
 // SetupSPA configures the Fiber app to serve the embedded Vue SPA.
 // Static files are served from the embedded ui/dist directory.
 // Non-matching routes fall back to index.html for SPA history-mode routing
-// via the filesystem middleware's NotFoundFile option.
+// via the static middleware's NotFoundHandler.
 func SetupSPA(app *fiber.App) {
 	distFS, err := fs.Sub(uiAssets, "ui/dist")
 	if err != nil {
@@ -39,10 +37,19 @@ func SetupSPA(app *fiber.App) {
 		return
 	}
 
-	app.Use("/", filesystem.New(filesystem.Config{
-		Root:         http.FS(distFS),
-		Browse:       false,
-		Index:        "index.html",
-		NotFoundFile: "index.html",
+	indexHTML, err := fs.ReadFile(distFS, "index.html")
+	if err != nil {
+		log.Warn().Err(err).Msg("could not read embedded index.html, SPA serving disabled")
+		return
+	}
+
+	app.Use("/", static.New("", static.Config{
+		FS:         distFS,
+		IndexNames: []string{"index.html"},
+		NotFoundHandler: func(c fiber.Ctx) error {
+			c.Set(fiber.HeaderContentType, fiber.MIMETextHTMLCharsetUTF8)
+
+			return c.Status(fiber.StatusOK).Send(indexHTML)
+		},
 	}))
 }

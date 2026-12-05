@@ -14,7 +14,7 @@
 // limitations under the License.
 package web
 
-import "github.com/gofiber/fiber/v2"
+import "github.com/gofiber/fiber/v3"
 
 func SetupRoutes(app *fiber.App) {
 	// Public endpoints (no auth) — must be registered before SetupSPA
