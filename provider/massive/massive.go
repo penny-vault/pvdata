@@ -1544,9 +1544,10 @@ func (api *massiveAssetFetcher) filterAssetsByLastUpdated(ctx context.Context, a
 		assetDetail = append(assetDetail, assetUpdate[:numAssetsToUpdate]...)
 	}
 
-	// Missing-branding lane: surface DB assets whose icon_url /
-	// logo_url is NULL — i.e., we never managed to upload binaries
-	// for them. Limit per run so first runs don't drown the API.
+	// Missing-fields lane: surface DB assets with no icon_url, logo_url,
+	// or listed date, which Massive may have filled in since we last
+	// looked. Limit per run so first runs don't drown the API, and pick
+	// at random so assets that never get these fields can't hold every slot.
 	apiAssetMap := make(map[string]struct{}, len(assets))
 	for _, a := range assets {
 		apiAssetMap[fmt.Sprintf("%s:%s", massiveTicker2PvTicker(a.Ticker), a.CompositeFigi)] = struct{}{}
@@ -1580,16 +1581,17 @@ func (api *massiveAssetFetcher) filterAssetsByLastUpdated(ctx context.Context, a
 			coalesce(last_updated, '0001-01-01'::timestamp) as last_updated
 		FROM %s
 		WHERE active = true
-		  AND (icon_url IS NULL OR logo_url IS NULL)
+		  AND (icon_url IS NULL OR logo_url IS NULL OR listed IS NULL)
+		ORDER BY random()
 		LIMIT %d`, api.subscription.DataTablesMap[data.AssetKey], sqlLimit)
 
 	missingRows, missingErr := pool.Query(ctx, missingSQL)
 	if missingErr != nil {
-		logger.Warn().Err(missingErr).Msg("could not query missing-branding assets; skipping lane")
+		logger.Warn().Err(missingErr).Msg("could not query assets missing branding or a listed date; skipping lane")
 	} else {
 		var dbMissing []*data.Asset
 		if scanErr := pgxscan.ScanAll(&dbMissing, missingRows); scanErr != nil {
-			logger.Warn().Err(scanErr).Msg("could not scan missing-branding assets; skipping lane")
+			logger.Warn().Err(scanErr).Msg("could not scan assets missing branding or a listed date; skipping lane")
 		} else {
 			added := 0
 
@@ -1608,7 +1610,7 @@ func (api *massiveAssetFetcher) filterAssetsByLastUpdated(ctx context.Context, a
 			}
 
 			if added > 0 {
-				logger.Info().Int("AddedMissingBranding", added).Msg("queued missing-branding assets for refresh")
+				logger.Info().Int("AddedMissingFields", added).Msg("queued assets missing branding or a listed date for refresh")
 			}
 		}
 	}
