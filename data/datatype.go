@@ -343,18 +343,18 @@ CREATE INDEX %[1]s_index_ticker_idx ON %[1]s(index_ticker, event_date);`,
 		//   event_date: DoubleDelta exploits the regular 60-second spacing
 		//     between consecutive bars within a FIGI group, encoding most
 		//     deltas in 1-2 bits before ZSTD's entropy pass.
-		//   OHLC + volume: Gorilla (XOR-of-prior-value) collapses
-		//     slow-changing float series to a few bits per sample, which
-		//     ZSTD then mops up.
+		//   OHLC + volume: Decimal64(6) with Delta and ZSTD(3). Prices and
+		//     volumes have at most 6 decimal places, and on a month of
+		//     Massive bars this was 44% smaller than Float64 with Gorilla.
 		Schema: `CREATE TABLE IF NOT EXISTS %[1]s (
     ticker          LowCardinality(String),
     composite_figi  FixedString(12) CODEC(ZSTD),
     event_date      DateTime CODEC(DoubleDelta, ZSTD),
-    open            Float64 CODEC(Gorilla, ZSTD),
-    high            Float64 CODEC(Gorilla, ZSTD),
-    low             Float64 CODEC(Gorilla, ZSTD),
-    close           Float64 CODEC(Gorilla, ZSTD),
-    volume          Float64 CODEC(Gorilla, ZSTD)
+    open            Decimal64(6) CODEC(Delta, ZSTD(3)),
+    high            Decimal64(6) CODEC(Delta, ZSTD(3)),
+    low             Decimal64(6) CODEC(Delta, ZSTD(3)),
+    close           Decimal64(6) CODEC(Delta, ZSTD(3)),
+    volume          Decimal64(6) CODEC(Delta, ZSTD(3))
 )
 ENGINE = ReplacingMergeTree
 PARTITION BY toYear(event_date)

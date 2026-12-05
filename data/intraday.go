@@ -17,10 +17,15 @@ package data
 import (
 	"context"
 	"fmt"
+	"math"
 	"time"
 
 	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
+	"github.com/shopspring/decimal"
 )
+
+// intradayDecimalPlaces matches the Decimal64(6) price and volume columns.
+const intradayDecimalPlaces = 6
 
 type IntradayBar struct {
 	Date          time.Time `json:"date"`
@@ -49,15 +54,20 @@ func SaveIntradayBarsBatch(ctx context.Context, tbl string, conn driver.Conn, ba
 	}
 
 	for _, bar := range bars {
+		if !bar.isFinite() {
+			return fmt.Errorf("intraday bar %s %s has a value that is not a finite number",
+				bar.Ticker, bar.Date.Format(time.RFC3339))
+		}
+
 		if err := batch.Append(
 			bar.Ticker,
 			bar.CompositeFigi,
 			bar.Date,
-			bar.Open,
-			bar.High,
-			bar.Low,
-			bar.Close,
-			bar.Volume,
+			intradayDecimal(bar.Open),
+			intradayDecimal(bar.High),
+			intradayDecimal(bar.Low),
+			intradayDecimal(bar.Close),
+			intradayDecimal(bar.Volume),
 		); err != nil {
 			return fmt.Errorf("append intraday row: %w", err)
 		}
@@ -68,4 +78,22 @@ func SaveIntradayBarsBatch(ctx context.Context, tbl string, conn driver.Conn, ba
 	}
 
 	return nil
+}
+
+// isFinite reports whether every price and volume is a finite number.
+// Decimal columns cannot store NaN or infinity.
+func (bar *IntradayBar) isFinite() bool {
+	for _, value := range []float64{bar.Open, bar.High, bar.Low, bar.Close, bar.Volume} {
+		if math.IsNaN(value) || math.IsInf(value, 0) {
+			return false
+		}
+	}
+
+	return true
+}
+
+// intradayDecimal rounds to the column's 6 places; the ClickHouse driver
+// would otherwise cut off extra places. The value must be finite.
+func intradayDecimal(value float64) decimal.Decimal {
+	return decimal.NewFromFloat(value).Round(intradayDecimalPlaces)
 }
