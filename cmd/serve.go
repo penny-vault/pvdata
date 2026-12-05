@@ -137,20 +137,27 @@ The server runs until interrupted with Ctrl+C.`,
 			log.Fatal().Err(err).Msg("could not load subscriptions")
 		}
 
-		var scheduled int
+		if err := subScheduler.Sync(allSubs); err != nil {
+			log.Error().Err(err).Msg("could not schedule every subscription")
+		}
 
-		for _, sub := range allSubs {
-			if !sub.Active {
-				continue
-			}
+		// Re-sync every minute so subscriptions enabled, disabled, or rescheduled
+		// outside the web API (for example with `pvdata enable`) take effect.
+		if _, err := gocronScheduler.NewJob(
+			gocron.DurationJob(time.Minute),
+			gocron.NewTask(func() {
+				subs, err := myLibrary.Subscriptions(ctx)
+				if err != nil {
+					log.Warn().Err(err).Msg("could not load subscriptions to sync the schedule")
+					return
+				}
 
-			if err := subScheduler.Schedule(sub); err != nil {
-				log.Fatal().Err(err).Str("subscription", sub.Name).Str("schedule", sub.Schedule).Msg("could not schedule subscription")
-			}
-
-			log.Info().Str("subscription", sub.Name).Str("schedule", sub.Schedule).Msg("scheduled subscription")
-
-			scheduled++
+				if err := subScheduler.Sync(subs); err != nil {
+					log.Warn().Err(err).Msg("could not sync the subscription schedule")
+				}
+			}),
+		); err != nil {
+			log.Warn().Err(err).Msg("could not schedule the subscription sync")
 		}
 
 		// Daily sweep: clear log text on run_history rows older than 30 days.
@@ -172,7 +179,7 @@ The server runs until interrupted with Ctrl+C.`,
 		}
 
 		gocronScheduler.Start()
-		log.Info().Int("count", scheduled).Msg("scheduler started")
+		log.Info().Int("count", subScheduler.Len()).Msg("scheduler started")
 
 		// Start the web server
 		port := viper.GetString("web.port")

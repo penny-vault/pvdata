@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `pvdata serve` now picks up subscriptions enabled, disabled, or rescheduled outside the web UI (for example with `pvdata enable`) within a minute. Previously a subscription enabled that way never ran on its schedule until the server restarted.
+
 ## [0.8.0] - 2026-12-05
 
 ### Changed
