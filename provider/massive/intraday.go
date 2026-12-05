@@ -47,6 +47,24 @@ func minuteAggsKey(d time.Time) string {
 	return fmt.Sprintf(minuteAggsKeyFormat, d.Year(), int(d.Month()), d.Format("2006-01-02"))
 }
 
+// minuteDateRange returns the first and last dates to load, both inclusive.
+// Without an end date the range runs through today; --end-date is an
+// exclusive bound, so the range stops the day before it.
+// The lookback is subtracted from the same anchor `pvdata run` used to
+// compute it from --start-date (now, or the end date), so the range starts
+// on the start date rather than the day before.
+func minuteDateRange(now time.Time, lookback time.Duration, endDate time.Time, hasEndDate bool) (time.Time, time.Time) {
+	anchor := now.UTC()
+	last := anchor.Truncate(24 * time.Hour)
+
+	if hasEndDate {
+		anchor = endDate.UTC()
+		last = anchor.Truncate(24*time.Hour).AddDate(0, 0, -1)
+	}
+
+	return anchor.Add(-lookback).Truncate(24 * time.Hour), last
+}
+
 func downloadMassiveMinute(ctx context.Context, sub *library.Subscription, out chan<- *data.Observation, exit chan<- data.RunSummary) {
 	logger := zerolog.Ctx(ctx)
 
@@ -82,9 +100,8 @@ func downloadMassiveMinute(ctx context.Context, sub *library.Subscription, out c
 
 	s3Client := newFlatFilesClient(accessKey, secretKey)
 
-	end := time.Now().UTC().Truncate(24 * time.Hour)
-	lookback := provider.LookbackFromContext(ctx, defaultMinuteLookback)
-	start := end.Add(-lookback).Truncate(24 * time.Hour)
+	endDate, hasEndDate := provider.EndDateFromContext(ctx)
+	start, end := minuteDateRange(time.Now(), provider.LookbackFromContext(ctx, defaultMinuteLookback), endDate, hasEndDate)
 
 	conn, err := sub.Library.AcquireWithTimeout(ctx)
 	if err != nil {
