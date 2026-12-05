@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-05
+
 ### Fixed
 
 - Subscription record counts are updated again after runs on subscriptions with more than about 2.1 billion records, such as Massive 1-Minute Bars. Previously every run logged "failed to update subscription stats" and the subscription's total records and last run were never recorded.
@@ -261,7 +263,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `pvdata run` respects the `--lookback` flag for SEC imports.
 - SEC fundamentals accuracy improvements across many filer types.
 
-[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.8.1...HEAD
+[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.8.2...HEAD
+[0.8.2]: https://github.com/penny-vault/pvdata/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/penny-vault/pvdata/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/penny-vault/pvdata/compare/v0.7.3...v0.8.0
 [0.7.3]: https://github.com/penny-vault/pvdata/compare/v0.7.2...v0.7.3
