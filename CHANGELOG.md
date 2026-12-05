@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-04
+
+### Changed
+
+- Building pvdata from source now requires Go 1.27.
+
+### Fixed
+
+- Runs are now marked as failed when any of their observations could not be saved, so the run history and Healthchecks.io report the failure. Previously the save errors were only logged and the run still reported success; intraday minute bars, for example, were rejected by a full ClickHouse disk while every run appeared successful.
+- Zacks ratings are now stored only when a security's rating changes. Previously almost every security got a new rating row every day, while some changed ratings were skipped.
+- Zacks screener runs no longer continue after a failed login, which made them time out waiting for the saved screen. A failed login now fails the run immediately, and every failed run logs the page it was on and saves a screenshot to `zacks.screenshot_directory` (default: a `pvdata-zacks` folder in the system temp directory).
+- pvdata no longer crashes when the Playwright browser driver is not installed; the Zacks or Nasdaq run fails with an error instead.
+
 ## [0.7.2] - 2026-12-02
 
 ### Changed
@@ -227,7 +240,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `pvdata run` respects the `--lookback` flag for SEC imports.
 - SEC fundamentals accuracy improvements across many filer types.
 
-[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.7.2...HEAD
+[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.7.3...HEAD
+[0.7.3]: https://github.com/penny-vault/pvdata/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/penny-vault/pvdata/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/penny-vault/pvdata/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/penny-vault/pvdata/compare/v0.6.0...v0.7.0
