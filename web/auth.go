@@ -19,7 +19,7 @@ import (
 	"strings"
 
 	"github.com/MicahParks/keyfunc/v3"
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/viper"
@@ -36,7 +36,7 @@ func NewAuthMiddleware() fiber.Handler {
 	if issuer == "" {
 		log.Warn().Msg("auth.issuer not configured, authentication disabled")
 
-		return func(c *fiber.Ctx) error {
+		return func(c fiber.Ctx) error {
 			return c.Next()
 		}
 	}
@@ -50,7 +50,7 @@ func NewAuthMiddleware() fiber.Handler {
 		log.Fatal().Err(err).Str("JwksURL", jwksURL).Msg("failed to create JWKS keyfunc")
 	}
 
-	return func(c *fiber.Ctx) error {
+	return func(c fiber.Ctx) error {
 		// Check Authorization header first, then fall back to ?token= query param (for SSE)
 		var tokenString string
 

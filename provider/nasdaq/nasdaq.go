@@ -171,7 +171,14 @@ func downloadNasdaqHoldings(ctx context.Context, subscription *library.Subscript
 	}
 
 	// Start Playwright
-	page, browserContext, browser, pw := playwright_helpers.StartPlaywright(ctx, viper.GetBool("playwright.headless"))
+	page, browserContext, browser, pw, err := playwright_helpers.StartPlaywright(ctx, viper.GetBool("playwright.headless"))
+	if err != nil {
+		logger.Error().Err(err).Msg("could not start browser")
+
+		runSummary.Status = data.RunFailed
+
+		return
+	}
 	defer playwright_helpers.StopPlaywright(ctx, page, browserContext, browser, pw)
 
 	// Navigate to the Nasdaq NDX-100 page

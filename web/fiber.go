@@ -15,9 +15,11 @@
 package web
 
 import (
-	"github.com/gofiber/fiber/v2"
-	"github.com/gofiber/fiber/v2/middleware/cors"
-	"github.com/gofiber/fiber/v2/middleware/logger"
+	"strings"
+
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/cors"
+	"github.com/gofiber/fiber/v3/middleware/logger"
 	"github.com/penny-vault/pvdata/library"
 	"github.com/spf13/viper"
 )
@@ -27,7 +29,7 @@ func CreateFiberApp(myLibrary *library.Library, registry *RunRegistry, logCaptur
 
 	// Inject shared library connection pool, run registry, log-capture
 	// sink, and scheduler into request context.
-	app.Use(func(c *fiber.Ctx) error {
+	app.Use(func(c fiber.Ctx) error {
 		c.Locals("library", myLibrary)
 		c.Locals("registry", registry)
 		c.Locals("logCapture", logCapture)
@@ -42,9 +44,14 @@ func CreateFiberApp(myLibrary *library.Library, registry *RunRegistry, logCaptur
 		corsOrigins = "http://localhost:5173, http://localhost:9000"
 	}
 
+	origins := strings.Split(corsOrigins, ",")
+	for i := range origins {
+		origins[i] = strings.TrimSpace(origins[i])
+	}
+
 	app.Use(cors.New(cors.Config{
-		AllowOrigins: corsOrigins,
-		AllowHeaders: "Origin, Content-Type, Accept, Authorization",
+		AllowOrigins: origins,
+		AllowHeaders: []string{"Origin", "Content-Type", "Accept", "Authorization"},
 	}))
 
 	// Or extend your config for customization

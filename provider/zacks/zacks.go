@@ -18,6 +18,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -240,7 +241,7 @@ func downloadZacksData(ctx context.Context, subscription *library.Subscription, 
 	// publish results
 	for _, record := range enriched {
 		// Zacks Rank
-		latest := data.LatestRating(ctx, subscription.DataTablesMap[data.RatingKey], subscription.Library.Pool, "zacks-rank")
+		latest := data.LatestRating(ctx, subscription.DataTablesMap[data.RatingKey], subscription.Library.Pool, "zacks-rank", record.CompositeFigi)
 		if latest == nil || latest.Rating != record.ZacksRank {
 			out <- &data.Observation{
 				Rating: &data.AnalystRating{
@@ -258,7 +259,7 @@ func downloadZacksData(ctx context.Context, subscription *library.Subscription, 
 		}
 
 		// Value Score
-		latest = data.LatestRating(ctx, subscription.DataTablesMap[data.RatingKey], subscription.Library.Pool, "zacks-value")
+		latest = data.LatestRating(ctx, subscription.DataTablesMap[data.RatingKey], subscription.Library.Pool, "zacks-value", record.CompositeFigi)
 
 		valueScore, ok := letterGradeToInt[record.ValueScore]
 		if (latest == nil || latest.Rating != valueScore) && ok {
@@ -278,7 +279,7 @@ func downloadZacksData(ctx context.Context, subscription *library.Subscription, 
 		}
 
 		// Growth Score
-		latest = data.LatestRating(ctx, subscription.DataTablesMap[data.RatingKey], subscription.Library.Pool, "zacks-growth")
+		latest = data.LatestRating(ctx, subscription.DataTablesMap[data.RatingKey], subscription.Library.Pool, "zacks-growth", record.CompositeFigi)
 
 		growthScore, ok := letterGradeToInt[record.GrowthScore]
 		if (latest == nil || latest.Rating != growthScore) && ok {
@@ -298,7 +299,7 @@ func downloadZacksData(ctx context.Context, subscription *library.Subscription, 
 		}
 
 		// Momentum Score
-		latest = data.LatestRating(ctx, subscription.DataTablesMap[data.RatingKey], subscription.Library.Pool, "zacks-momentum")
+		latest = data.LatestRating(ctx, subscription.DataTablesMap[data.RatingKey], subscription.Library.Pool, "zacks-momentum", record.CompositeFigi)
 
 		momentumScore, ok := letterGradeToInt[record.MomentumScore]
 		if (latest == nil || latest.Rating != momentumScore) && ok {
@@ -318,7 +319,7 @@ func downloadZacksData(ctx context.Context, subscription *library.Subscription, 
 		}
 
 		// Value-Growth-Momentum Score
-		latest = data.LatestRating(ctx, subscription.DataTablesMap[data.RatingKey], subscription.Library.Pool, "zacks-vgm")
+		latest = data.LatestRating(ctx, subscription.DataTablesMap[data.RatingKey], subscription.Library.Pool, "zacks-vgm", record.CompositeFigi)
 
 		vgmScore, ok := letterGradeToInt[record.VgmScore]
 		if (latest == nil || latest.Rating != vgmScore) && ok {
@@ -569,7 +570,6 @@ type ZacksRecord struct {
 }
 
 const (
-	ZACKS_HOMEPAGE_URL       string = `https://zacks.com`
 	ZACKS_LOGIN_URL          string = `https://www.zacks.com/logout.php`
 	ZACKS_STOCK_SCREENER_URL string = `https://www.zacks.com/screening/stock-screener`
 )
@@ -643,22 +643,34 @@ func loadZacksRatings(ctx context.Context, ratingsData []byte, dateStr string) [
 	return records
 }
 
-// Download authenticates with the zacks webpage and downloads the results of the stock screen
-// it returns the downloaded bytes, filename, and any errors that occur
+// downloadZacksScreenerData logs in to Zacks, runs the saved stock screen, and
+// returns the downloaded CSV bytes and its filename.
 func downloadZacksScreenerData(ctx context.Context, subscription *library.Subscription) (fileData []byte, outputFilename string, err error) {
 	logger := zerolog.Ctx(ctx)
 
-	page, browserContext, browser, pw := playwright_helpers.StartPlaywright(ctx, viper.GetBool("playwright.headless"))
+	page, browserContext, browser, pw, err := playwright_helpers.StartPlaywright(ctx, viper.GetBool("playwright.headless"))
+	if err != nil {
+		return nil, "", err
+	}
+	defer playwright_helpers.StopPlaywright(ctx, page, browserContext, browser, pw)
 
-	zacksEnsureLoggedIn(ctx, page, subscription.Config["username"], subscription.Config["password"])
+	// runs before StopPlaywright so the page is still open
+	defer func() {
+		if err != nil {
+			zacksSaveFailureDiagnostics(ctx, page)
+		}
+	}()
 
-	logger.Info().Msg("Load stock screener page")
+	if err = zacksLogin(ctx, page, subscription.Config["username"], subscription.Config["password"]); err != nil {
+		return nil, "", err
+	}
+
+	logger.Info().Msg("load stock screener page")
 
 	if _, err = page.Goto(ZACKS_STOCK_SCREENER_URL, playwright.PageGotoOptions{
-		WaitUntil: playwright.WaitUntilStateNetworkidle,
+		WaitUntil: playwright.WaitUntilStateLoad,
 	}); err != nil {
-		logger.Error().Err(err).Msg("could not load stock screener page")
-		return
+		return nil, "", fmt.Errorf("could not load stock screener page: %w", err)
 	}
 
 	frame := page.FrameLocator("#screenerContent")
@@ -666,27 +678,21 @@ func downloadZacksScreenerData(ctx context.Context, subscription *library.Subscr
 	logger.Info().Msg("navigate to saved screens tab")
 
 	if err = frame.Locator("#my-screen-tab").Click(); err != nil {
-		logger.Error().Err(err).Msg("click tab button failed")
-		return
+		return nil, "", fmt.Errorf("click saved screens tab failed: %w", err)
 	}
-
-	logger.Info().Msg("run the saved stock screen")
-
-	// navigate to our saved screen
 
 	logger.Info().Msg("clicking run button")
 
 	if err = frame.Locator("#btn_run_137005").Click(); err != nil {
-		logger.Error().Err(err).Msg("click run button failed")
-		return
+		return nil, "", fmt.Errorf("click run button failed: %w", err)
 	}
 
 	logger.Info().Msg("button clicked")
 
 	// wait for the screen to finish running
-	if err = frame.Locator("#screener_table_wrapper > div.dt-buttons > a.dt-button.buttons-csv.buttons-html5").WaitFor(); err != nil {
-		logger.Error().Err(err).Msg("wait for 'csv' download selector failed")
-		return
+	csvButton := frame.Locator("#screener_table_wrapper > div.dt-buttons > a.dt-button.buttons-csv.buttons-html5")
+	if err = csvButton.WaitFor(); err != nil {
+		return nil, "", fmt.Errorf("wait for csv download button failed: %w", err)
 	}
 
 	zacksPdfFn := viper.GetString("zacks.pdf")
@@ -700,72 +706,100 @@ func downloadZacksScreenerData(ctx context.Context, subscription *library.Subscr
 		}
 	}
 
-	var download playwright.Download
-	if download, err = page.ExpectDownload(func() error {
-		return frame.Locator("#screener_table_wrapper > div.dt-buttons > a.dt-button.buttons-csv.buttons-html5").Click()
-	}); err != nil {
-		logger.Error().Err(err).Msg("download failed")
+	download, err := page.ExpectDownload(func() error {
+		return csvButton.Click()
+	})
+	if err != nil {
+		return nil, "", fmt.Errorf("download failed: %w", err)
 	}
 
-	var path string
-	if path, err = download.Path(); err != nil {
-		logger.Error().Err(err).Msg("download failed")
-	} else {
-		outputFilename = download.SuggestedFilename()
-
-		fileData, err = os.ReadFile(path)
-		if err != nil {
-			logger.Error().Err(err).Msg("reading data failed")
-			return
-		}
+	path, err := download.Path()
+	if err != nil {
+		return nil, "", fmt.Errorf("download failed: %w", err)
 	}
 
-	playwright_helpers.StopPlaywright(ctx, page, browserContext, browser, pw)
+	fileData, err = os.ReadFile(path)
+	if err != nil {
+		return nil, "", fmt.Errorf("reading downloaded data failed: %w", err)
+	}
 
-	return
+	return fileData, download.SuggestedFilename(), nil
 }
 
-func zacksEnsureLoggedIn(ctx context.Context, page playwright.Page, username, password string) {
+// zacksLogin signs in on the Zacks login page. The browser is fresh on every
+// run, so it is never already logged in.
+func zacksLogin(ctx context.Context, page playwright.Page, username, password string) error {
 	logger := zerolog.Ctx(ctx)
 
-	if _, err := page.Goto(ZACKS_HOMEPAGE_URL, playwright.PageGotoOptions{
-		WaitUntil: playwright.WaitUntilStateNetworkidle,
-		Timeout:   playwright.Float(10000),
+	logger.Info().Msg("logging in to zacks")
+
+	if _, err := page.Goto(ZACKS_LOGIN_URL, playwright.PageGotoOptions{
+		WaitUntil: playwright.WaitUntilStateLoad,
 	}); err != nil {
-		logger.Error().Err(err).Msg("waiting for network idle on home page timed out")
+		return fmt.Errorf("could not load login page: %w", err)
 	}
 
-	locator := page.Locator("#user_menu > li.welcome_usn")
-	if visible, err := locator.IsVisible(); visible {
-		// already logged in
-		logger.Info().Msg("user is already logged in")
-		return
-	} else if err != nil {
-		logger.Error().Err(err).Msg("encountered error when checking if user logged in")
-	}
-
-	logger.Info().Msg("need to log user in")
-
-	// load the login page
-	if _, err := page.Goto(ZACKS_LOGIN_URL); err != nil {
-		logger.Error().Err(err).Msg("could not load login page")
-		return
-	}
+	passwordField := page.Locator("#login input[name=password]")
 
 	if err := page.Locator("#login input[name=username]").Fill(username); err != nil {
-		logger.Error().Err(err).Msg("could not fill username")
-		return
+		return fmt.Errorf("could not fill username: %w", err)
 	}
 
-	if err := page.Locator("#login input[name=password]").Fill(password); err != nil {
-		logger.Error().Err(err).Msg("could not fill password")
-		return
+	if err := passwordField.Fill(password); err != nil {
+		return fmt.Errorf("could not fill password: %w", err)
 	}
 
 	if err := page.Locator("#login input[value=Login]").Click(); err != nil {
-		logger.Error().Err(err).Msg("could not click login button")
-		return
+		return fmt.Errorf("could not click login button: %w", err)
 	}
+
+	// the login form goes away once Zacks accepts the credentials
+	if err := passwordField.WaitFor(playwright.LocatorWaitForOptions{
+		State: playwright.WaitForSelectorStateHidden,
+	}); err != nil {
+		return fmt.Errorf("login form still visible after submitting: %w", err)
+	}
+
+	if err := page.WaitForLoadState(playwright.PageWaitForLoadStateOptions{
+		State: playwright.LoadStateLoad,
+	}); err != nil {
+		return fmt.Errorf("page did not finish loading after login: %w", err)
+	}
+
+	return nil
+}
+
+// zacksSaveFailureDiagnostics logs where the browser was when a run failed and
+// saves a screenshot of the page.
+func zacksSaveFailureDiagnostics(ctx context.Context, page playwright.Page) {
+	logger := zerolog.Ctx(ctx)
+
+	title, err := page.Title()
+	if err != nil {
+		logger.Warn().Err(err).Msg("could not read page title")
+	}
+
+	directory := viper.GetString("zacks.screenshot_directory")
+	if directory == "" {
+		directory = filepath.Join(os.TempDir(), "pvdata-zacks")
+	}
+
+	screenshotPath := filepath.Join(directory, fmt.Sprintf("zacks-failure-%s.png", time.Now().UTC().Format("20060102T150405Z")))
+
+	if err := os.MkdirAll(directory, 0o755); err != nil {
+		logger.Warn().Err(err).Str("Directory", directory).Msg("could not create screenshot directory")
+
+		screenshotPath = ""
+	} else if _, err := page.Screenshot(playwright.PageScreenshotOptions{
+		Path:     playwright.String(screenshotPath),
+		FullPage: playwright.Bool(true),
+	}); err != nil {
+		logger.Warn().Err(err).Msg("could not save screenshot")
+
+		screenshotPath = ""
+	}
+
+	logger.Error().Str("URL", page.URL()).Str("Title", title).Str("Screenshot", screenshotPath).Msg("zacks page state at failure")
 }
 
 // zacksFigiMap returns a ticker -> composite_figi map for active assets.

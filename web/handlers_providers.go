@@ -15,7 +15,7 @@
 package web
 
 import (
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"github.com/penny-vault/pvdata/provider"
 )
 
@@ -34,7 +34,7 @@ type ProviderResponse struct {
 }
 
 // GetProviders returns a map of all registered providers keyed by provider key.
-func GetProviders(c *fiber.Ctx) error {
+func GetProviders(c fiber.Ctx) error {
 	result := make(map[string]ProviderResponse, len(provider.Map))
 
 	for name, p := range provider.Map {

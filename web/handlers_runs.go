@@ -17,20 +17,20 @@ package web
 import (
 	"fmt"
 
-	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v3"
 	"github.com/gosimple/slug"
 	"github.com/penny-vault/pvdata/library"
 	"github.com/rs/zerolog/log"
 )
 
 // GetRunHistory returns paginated run history for a subscription.
-func GetRunHistory(c *fiber.Ctx) error {
+func GetRunHistory(c fiber.Ctx) error {
 	id := c.Params("id")
-	limit := c.QueryInt("limit", 25)
-	offset := c.QueryInt("offset", 0)
+	limit := fiber.Query[int](c, "limit", 25)
+	offset := fiber.Query[int](c, "offset", 0)
 	myLibrary := getLibrary(c)
 
-	entries, total, err := myLibrary.RunHistory(c.UserContext(), id, limit, offset)
+	entries, total, err := myLibrary.RunHistory(c.Context(), id, limit, offset)
 	if err != nil {
 		log.Error().Err(err).Str("ID", id).Msg("could not load run history")
 
@@ -54,22 +54,22 @@ func GetRunHistory(c *fiber.Ctx) error {
 // before (upper-bound line cursor, exclusive; omit or 0 for the newest tail).
 // `lines` is empty when no log was captured or the 30-day retention has
 // cleared it; for the full log unpaged use the /log/download endpoint.
-func GetRunLog(c *fiber.Ctx) error {
+func GetRunLog(c fiber.Ctx) error {
 	id := c.Params("id")
 	runID := c.Params("runID")
 	myLibrary := getLibrary(c)
 
-	if _, err := myLibrary.SubscriptionFromID(c.UserContext(), id); err != nil {
+	if _, err := myLibrary.SubscriptionFromID(c.Context(), id); err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(HttpError{
 			Code:    "404",
 			Message: "subscription not found",
 		})
 	}
 
-	page, err := myLibrary.RunHistoryLogPageFor(c.UserContext(), library.RunHistoryLogPageQuery{
+	page, err := myLibrary.RunHistoryLogPageFor(c.Context(), library.RunHistoryLogPageQuery{
 		RunID:  runID,
-		Before: c.QueryInt("before", 0),
-		Limit:  c.QueryInt("limit", 0),
+		Before: fiber.Query[int](c, "before", 0),
+		Limit:  fiber.Query[int](c, "limit", 0),
 	})
 	if err != nil {
 		log.Error().Err(err).Str("runID", runID).Msg("could not load run log")
@@ -92,12 +92,12 @@ func GetRunLog(c *fiber.Ctx) error {
 // The body is raw newline-delimited JSON (the underlying zerolog format).
 // Returns 404 when the subscription is unknown, 204 when no log was captured
 // or it has been swept by the 30-day retention.
-func DownloadRunLog(c *fiber.Ctx) error {
+func DownloadRunLog(c fiber.Ctx) error {
 	id := c.Params("id")
 	runID := c.Params("runID")
 	myLibrary := getLibrary(c)
 
-	sub, err := myLibrary.SubscriptionFromID(c.UserContext(), id)
+	sub, err := myLibrary.SubscriptionFromID(c.Context(), id)
 	if err != nil {
 		return c.Status(fiber.StatusNotFound).JSON(HttpError{
 			Code:    "404",
@@ -105,7 +105,7 @@ func DownloadRunLog(c *fiber.Ctx) error {
 		})
 	}
 
-	runLog, err := myLibrary.RunHistoryLog(c.UserContext(), runID)
+	runLog, err := myLibrary.RunHistoryLog(c.Context(), runID)
 	if err != nil {
 		log.Error().Err(err).Str("runID", runID).Msg("could not load run log")
 
@@ -133,11 +133,11 @@ func DownloadRunLog(c *fiber.Ctx) error {
 }
 
 // GetRunSparkline returns daily aggregated observation counts for sparkline display.
-func GetRunSparkline(c *fiber.Ctx) error {
+func GetRunSparkline(c fiber.Ctx) error {
 	id := c.Params("id")
 	myLibrary := getLibrary(c)
 
-	sparkline, err := myLibrary.RunHistorySparkline(c.UserContext(), id)
+	sparkline, err := myLibrary.RunHistorySparkline(c.Context(), id)
 	if err != nil {
 		log.Error().Err(err).Str("ID", id).Msg("could not load sparkline data")
 

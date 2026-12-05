@@ -17,6 +17,8 @@ package playwright_helpers
 import (
 	"context"
 	_ "embed"
+	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/mxschmitt/playwright-go"
@@ -32,70 +34,74 @@ import (
 var stealthJS string
 
 // StealthPage creates a new playwright page with stealth js loaded to prevent bot detection
-func StealthPage(ctx context.Context, browserContext *playwright.BrowserContext) playwright.Page {
-	logger := zerolog.Ctx(ctx)
-
-	page, err := (*browserContext).NewPage()
+func StealthPage(browserContext playwright.BrowserContext) (playwright.Page, error) {
+	page, err := browserContext.NewPage()
 	if err != nil {
-		logger.Error().Err(err).Msg("could not create page")
+		return nil, fmt.Errorf("could not create page: %w", err)
 	}
 
 	if err = page.AddInitScript(playwright.Script{
 		Content: playwright.String(stealthJS),
 	}); err != nil {
-		logger.Error().Err(err).Msg("could not load stealth mode")
+		return nil, fmt.Errorf("could not load stealth mode: %w", err)
 	}
 
-	return page
+	return page, nil
 }
 
 // BuildUserAgent dynamically determines the user agent and removes the headless identifier
-func BuildUserAgent(ctx context.Context, browser *playwright.Browser) string {
-	logger := zerolog.Ctx(ctx)
-
-	browserContext, err := (*browser).NewContext()
+func BuildUserAgent(browser playwright.Browser) (string, error) {
+	browserContext, err := browser.NewContext()
 	if err != nil {
-		logger.Error().Err(err).Msg("could not create context for building user agent")
+		return "", fmt.Errorf("could not create context for building user agent: %w", err)
 	}
 	defer browserContext.Close()
 
 	page, err := browserContext.NewPage()
 	if err != nil {
-		logger.Error().Err(err).Msg("could not create page BuildUserAgent")
+		return "", fmt.Errorf("could not create page for building user agent: %w", err)
 	}
 
 	resp, err := page.Goto("https://playwright.dev", playwright.PageGotoOptions{
 		WaitUntil: playwright.WaitUntilStateNetworkidle,
 	})
 	if err != nil {
-		logger.Error().Err(err).Str("Url", "https://playwright.dev").Msg("could not load page")
+		return "", fmt.Errorf("could not load https://playwright.dev: %w", err)
+	}
+
+	if resp == nil {
+		return "", errors.New("no response from https://playwright.dev")
 	}
 
 	headers, err := resp.Request().AllHeaders()
 	if err != nil {
-		logger.Error().Err(err).Msg("could not load request headers")
+		return "", fmt.Errorf("could not load request headers: %w", err)
 	}
 
-	userAgent := headers["user-agent"]
-	userAgent = strings.ReplaceAll(userAgent, "Headless", "")
-
-	return userAgent
+	return strings.ReplaceAll(headers["user-agent"], "Headless", ""), nil
 }
 
-// StartPlaywright starts the playwright server and browser, it then creates a new context and page with the stealth extensions loaded
-func StartPlaywright(ctx context.Context, headless bool) (page playwright.Page, browserContext playwright.BrowserContext, browser playwright.Browser, pw *playwright.Playwright) {
+// StartPlaywright starts the playwright server and browser, it then creates a new context and page with the stealth extensions loaded.
+// On error everything it started is shut down again.
+func StartPlaywright(ctx context.Context, headless bool) (page playwright.Page, browserContext playwright.BrowserContext, browser playwright.Browser, pw *playwright.Playwright, err error) {
 	logger := zerolog.Ctx(ctx)
 
-	pw, err := playwright.Run()
-	if err != nil {
-		logger.Error().Err(err).Msg("could not launch playwright")
+	defer func() {
+		if err != nil {
+			StopPlaywright(ctx, nil, nil, browser, pw)
+
+			page, browserContext, browser, pw = nil, nil, nil, nil
+		}
+	}()
+
+	if pw, err = playwright.Run(); err != nil {
+		return nil, nil, nil, nil, fmt.Errorf("could not launch playwright: %w", err)
 	}
 
-	browser, err = pw.Chromium.Launch(playwright.BrowserTypeLaunchOptions{
+	if browser, err = pw.Chromium.Launch(playwright.BrowserTypeLaunchOptions{
 		Headless: playwright.Bool(headless),
-	})
-	if err != nil {
-		logger.Error().Err(err).Msg("could not launch Chromium")
+	}); err != nil {
+		return nil, nil, nil, pw, fmt.Errorf("could not launch Chromium: %w", err)
 	}
 
 	logger.Info().Bool("Headless", headless).Str("ExecutablePath", pw.Chromium.ExecutablePath()).Str("BrowserVersion", browser.Version()).Msg("starting playwright")
@@ -103,29 +109,33 @@ func StartPlaywright(ctx context.Context, headless bool) (page playwright.Page, 
 	// calculate user-agent
 	userAgent := viper.GetString("user_agent")
 	if userAgent == "" {
-		userAgent = BuildUserAgent(ctx, &browser)
+		if userAgent, err = BuildUserAgent(browser); err != nil {
+			return nil, nil, browser, pw, err
+		}
 	}
 
 	logger.Info().Str("UserAgent", userAgent).Msg("using user-agent")
 
 	// create context
-	browserContext, err = browser.NewContext(playwright.BrowserNewContextOptions{
+	if browserContext, err = browser.NewContext(playwright.BrowserNewContextOptions{
 		UserAgent: playwright.String(userAgent),
-	})
-	if err != nil {
-		logger.Error().Msg("could not create browser context")
+	}); err != nil {
+		return nil, nil, browser, pw, fmt.Errorf("could not create browser context: %w", err)
 	}
 
-	// get a page
-	page = StealthPage(ctx, &browserContext)
+	if page, err = StealthPage(browserContext); err != nil {
+		return nil, nil, browser, pw, err
+	}
 
-	// block trackers
-	BlockTrackers(ctx, page)
+	if err = BlockTrackers(ctx, page); err != nil {
+		return nil, nil, browser, pw, err
+	}
 
-	return
+	return page, browserContext, browser, pw, nil
 }
 
-func BlockTrackers(ctx context.Context, page playwright.Page) {
+// BlockTrackers aborts requests to ad and tracker domains.
+func BlockTrackers(ctx context.Context, page playwright.Page) error {
 	logger := zerolog.Ctx(ctx)
 
 	// block a variety of domains that contain trackers and ads
@@ -178,22 +188,29 @@ func BlockTrackers(ctx context.Context, page playwright.Page) {
 		}
 	})
 	if err != nil {
-		logger.Error().Err(err).Msg("page route errored")
+		return fmt.Errorf("could not set up tracker blocking: %w", err)
 	}
+
+	return nil
 }
 
+// StopPlaywright closes the browser and stops playwright, skipping anything that was never started.
 func StopPlaywright(ctx context.Context, page playwright.Page, browserContext playwright.BrowserContext, browser playwright.Browser, pw *playwright.Playwright) {
 	logger := zerolog.Ctx(ctx)
 
-	logger.Info().Msg("closing browser")
+	if browser != nil {
+		logger.Info().Msg("closing browser")
 
-	if err := browser.Close(); err != nil {
-		logger.Error().Err(err).Msg("error encountered when closing browser")
+		if err := browser.Close(); err != nil {
+			logger.Error().Err(err).Msg("error encountered when closing browser")
+		}
 	}
 
-	logger.Info().Msg("stopping playwright")
+	if pw != nil {
+		logger.Info().Msg("stopping playwright")
 
-	if err := pw.Stop(); err != nil {
-		logger.Error().Err(err).Msg("error encountered when stopping playwright")
+		if err := pw.Stop(); err != nil {
+			logger.Error().Err(err).Msg("error encountered when stopping playwright")
+		}
 	}
 }

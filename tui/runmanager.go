@@ -90,17 +90,7 @@ func (rm *RunManager) Statuses() []*SubscriptionStatus {
 
 // RunAll executes all subscriptions sequentially, emitting events.
 func (rm *RunManager) RunAll(ctx context.Context) {
-	outChan := make(chan *data.Observation, 1000)
 	exitChan := make(chan data.RunSummary, 5)
-
-	var wg sync.WaitGroup
-	wg.Add(1)
-
-	go rm.myLibrary.SaveObservations(outChan, &wg, nil)
-
-	// Create a counting channel that wraps outChan to track progress
-	countChan := make(chan *data.Observation, 1000)
-	go rm.countObservations(countChan, outChan)
 
 	for _, subscription := range rm.subscriptions {
 		rm.emit(RunEvent{
@@ -141,10 +131,28 @@ func (rm *RunManager) RunAll(ctx context.Context) {
 		fetchLogger := log.With().Str("SubscriptionID", subscription.ID.String()).Logger()
 		fetchCtx := fetchLogger.WithContext(ctx)
 
+		// Each subscription gets its own saver so its writes have finished,
+		// and any that failed are known, before its run history is saved.
+		outChan := make(chan *data.Observation, 1000)
+		countChan := make(chan *data.Observation, 1000)
+		saveFailures := library.NewSaveFailures()
+
+		var wg sync.WaitGroup
+
+		wg.Add(1)
+
+		go rm.myLibrary.SaveObservations(outChan, &wg, nil, saveFailures)
+		go rm.countObservations(countChan, outChan)
+
 		subDataset.Fetch(fetchCtx, subscription, countChan, exitChan)
 
 		// read the exit message from exitChan
 		summaryMsg := <-exitChan
+
+		close(countChan)
+		wg.Wait()
+
+		saveFailures.Apply(&summaryMsg)
 
 		// Persist run history
 		if err := rm.myLibrary.SaveRunHistory(ctx, summaryMsg); err != nil {
@@ -186,8 +194,6 @@ func (rm *RunManager) RunAll(ctx context.Context) {
 		})
 	}
 
-	close(countChan)
-	wg.Wait()
 	close(rm.eventCh)
 }
 

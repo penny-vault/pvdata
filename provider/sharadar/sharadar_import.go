@@ -154,7 +154,7 @@ func ReadFileHeaders(path string) ([]string, error) {
 		}
 
 		val := reflect.ValueOf(batch[0])
-		if val.Kind() == reflect.Ptr {
+		if val.Kind() == reflect.Pointer {
 			val = val.Elem()
 		}
 
@@ -333,7 +333,7 @@ func streamParquetRows(ctx context.Context, path string, out chan<- RowResult) {
 
 		for _, rawRow := range batch {
 			val := reflect.ValueOf(rawRow)
-			if val.Kind() == reflect.Ptr {
+			if val.Kind() == reflect.Pointer {
 				val = val.Elem()
 			}
 
@@ -349,7 +349,7 @@ func streamParquetRows(ctx context.Context, path string, out chan<- RowResult) {
 				field := val.Field(j)
 
 				// Dereference pointer fields (nullable parquet columns)
-				if field.Kind() == reflect.Ptr {
+				if field.Kind() == reflect.Pointer {
 					if field.IsNil() {
 						row[name] = ""
 
