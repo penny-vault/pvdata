@@ -337,7 +337,9 @@ CREATE INDEX %[1]s_index_ticker_idx ON %[1]s(index_ticker, event_date);`,
 		// event_date) sort key, the ClickHouse equivalent of the previous
 		// Postgres ON CONFLICT DO UPDATE behaviour. Yearly partitions keep
 		// the total part count low while still allowing whole-year retention
-		// drops via ALTER TABLE ... DROP PARTITION.
+		// drops via ALTER TABLE ... DROP PARTITION. The force-merge settings
+		// merge a year into one part an hour after its last write, which removes
+		// duplicate bars without a scheduled OPTIMIZE.
 		//
 		// Per-column codec stack rationale:
 		//   event_date: DoubleDelta exploits the regular 60-second spacing
@@ -358,7 +360,8 @@ CREATE INDEX %[1]s_index_ticker_idx ON %[1]s(index_ticker, event_date);`,
 )
 ENGINE = ReplacingMergeTree
 PARTITION BY toYear(event_date)
-ORDER BY (composite_figi, event_date);`,
+ORDER BY (composite_figi, event_date)
+SETTINGS min_age_to_force_merge_seconds = 3600, min_age_to_force_merge_on_partition_only = 1;`,
 		Migrations:    []string{},
 		Version:       0,
 		IsPartitioned: false,
