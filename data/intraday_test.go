@@ -47,24 +47,17 @@ var _ = Describe("IntradayKey DataType", func() {
 		Expect(strings.Contains(sql, "PRIMARY KEY")).To(BeFalse())
 	})
 
-	It("uses Float64 for OHLC and Float64 for volume", func() {
-		dt := data.DataTypes[data.IntradayKey]
-		sql := dt.ExpandedSchema("intraday_bar_eodhd_abc12")
-		Expect(sql).To(ContainSubstring("open            Float64"))
-		Expect(sql).To(ContainSubstring("close           Float64"))
-		Expect(sql).To(ContainSubstring("volume          Float64"))
-		Expect(sql).To(ContainSubstring("composite_figi  FixedString(12)"))
-	})
-
-	It("applies column-specialized codecs for time-series compression", func() {
+	It("stores OHLC and volume as Decimal64(6) with Delta and ZSTD(3)", func() {
 		dt := data.DataTypes[data.IntradayKey]
 		sql := dt.ExpandedSchema("intraday_bar_eodhd_abc12")
 		Expect(sql).To(ContainSubstring("event_date      DateTime CODEC(DoubleDelta, ZSTD)"))
-		Expect(sql).To(ContainSubstring("open            Float64 CODEC(Gorilla, ZSTD)"))
-		Expect(sql).To(ContainSubstring("high            Float64 CODEC(Gorilla, ZSTD)"))
-		Expect(sql).To(ContainSubstring("low             Float64 CODEC(Gorilla, ZSTD)"))
-		Expect(sql).To(ContainSubstring("close           Float64 CODEC(Gorilla, ZSTD)"))
-		Expect(sql).To(ContainSubstring("volume          Float64 CODEC(Gorilla, ZSTD)"))
+		Expect(sql).To(ContainSubstring("open            Decimal64(6) CODEC(Delta, ZSTD(3))"))
+		Expect(sql).To(ContainSubstring("high            Decimal64(6) CODEC(Delta, ZSTD(3))"))
+		Expect(sql).To(ContainSubstring("low             Decimal64(6) CODEC(Delta, ZSTD(3))"))
+		Expect(sql).To(ContainSubstring("close           Decimal64(6) CODEC(Delta, ZSTD(3))"))
+		Expect(sql).To(ContainSubstring("volume          Decimal64(6) CODEC(Delta, ZSTD(3))"))
 		Expect(sql).To(ContainSubstring("composite_figi  FixedString(12) CODEC(ZSTD)"))
+		Expect(sql).NotTo(ContainSubstring("Gorilla"))
+		Expect(sql).NotTo(ContainSubstring("Float64"))
 	})
 })
