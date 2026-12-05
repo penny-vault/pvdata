@@ -305,18 +305,21 @@ const defaultIntradayWriters = 4
 const defaultIntradayQueueDepth = 8
 
 type metricBuffer struct {
-	tbl  string
-	rows []*data.Metric
+	subscriptionID uuid.UUID
+	tbl            string
+	rows           []*data.Metric
 }
 
 type fundamentalBuffer struct {
-	tbl  string
-	rows []*data.Fundamental
+	subscriptionID uuid.UUID
+	tbl            string
+	rows           []*data.Fundamental
 }
 
 type intradayBuffer struct {
-	tbl  string
-	rows []*data.IntradayBar
+	subscriptionID uuid.UUID
+	tbl            string
+	rows           []*data.IntradayBar
 }
 
 // intradayFlushJob carries a sealed batch from the consumer goroutine
@@ -325,8 +328,9 @@ type intradayBuffer struct {
 // batch rather than reusing capacity, otherwise the writer's Append
 // loop races the consumer's appends.
 type intradayFlushJob struct {
-	tbl  string
-	rows []*data.IntradayBar
+	subscriptionID uuid.UUID
+	tbl            string
+	rows           []*data.IntradayBar
 }
 
 // intradayWriterCount returns the configured number of ClickHouse
@@ -353,8 +357,9 @@ func intradayQueueDepth() int {
 	return n
 }
 
-// SaveObservations continuously reads from the input queue
-func (myLibrary *Library) SaveObservations(queue <-chan *data.Observation, wg *sync.WaitGroup, validator *checks.InlineValidator) {
+// SaveObservations continuously reads from the input queue. Observations that
+// cannot be stored are counted in failures (which may be nil).
+func (myLibrary *Library) SaveObservations(queue <-chan *data.Observation, wg *sync.WaitGroup, validator *checks.InlineValidator, failures *SaveFailures) {
 	ctx := context.Background()
 
 	defer wg.Done()
@@ -412,11 +417,14 @@ func (myLibrary *Library) SaveObservations(queue <-chan *data.Observation, wg *s
 					chConn, chErr := myLibrary.ClickHouse(ctx)
 					if chErr != nil {
 						log.Error().Err(chErr).Msg("cannot acquire clickhouse connection for intraday flush")
+						failures.Add(job.subscriptionID, len(job.rows))
+
 						continue
 					}
 
 					if err := data.SaveIntradayBarsBatch(ctx, job.tbl, chConn, job.rows); err != nil {
 						log.Error().Err(err).Int("rows", len(job.rows)).Msg("cannot save intraday batch to clickhouse")
+						failures.Add(job.subscriptionID, len(job.rows))
 					}
 				}
 			})
@@ -430,6 +438,7 @@ func (myLibrary *Library) SaveObservations(queue <-chan *data.Observation, wg *s
 
 		if err := data.SaveMetricsBatch(ctx, b.tbl, conn, b.rows); err != nil {
 			log.Error().Err(err).Msg("cannot save metrics batch to database")
+			failures.Add(b.subscriptionID, len(b.rows))
 		}
 
 		b.rows = b.rows[:0]
@@ -442,6 +451,7 @@ func (myLibrary *Library) SaveObservations(queue <-chan *data.Observation, wg *s
 
 		if err := data.SaveFundamentalsBatch(ctx, b.tbl, conn, b.rows); err != nil {
 			log.Error().Err(err).Msg("cannot save fundamentals batch to database")
+			failures.Add(b.subscriptionID, len(b.rows))
 		}
 
 		b.rows = b.rows[:0]
@@ -463,7 +473,7 @@ func (myLibrary *Library) SaveObservations(queue <-chan *data.Observation, wg *s
 			return
 		}
 
-		intradayJobs <- intradayFlushJob{tbl: b.tbl, rows: b.rows}
+		intradayJobs <- intradayFlushJob{subscriptionID: b.subscriptionID, tbl: b.tbl, rows: b.rows}
 
 		b.rows = make([]*data.IntradayBar, 0, intradayBatchSize)
 	}
@@ -491,6 +501,8 @@ func (myLibrary *Library) SaveObservations(queue <-chan *data.Observation, wg *s
 		subscription, ok := subscriptions[elem.SubscriptionID]
 		if !ok {
 			log.Error().Str("SubscriptionID", elem.SubscriptionID.String()).Str("SubscriptionName", elem.SubscriptionName).Msg("subscription not found")
+			failures.Add(elem.SubscriptionID, 1)
+
 			continue
 		}
 
@@ -547,30 +559,36 @@ func (myLibrary *Library) SaveObservations(queue <-chan *data.Observation, wg *s
 				err := elem.AssetObject.SaveFiles(ctx, filer)
 				if err != nil {
 					log.Error().Err(err).Msg("cannot save asset files")
+					failures.Add(subscription.ID, 1)
+
 					continue
 				}
 			}
 
 			if err := elem.AssetObject.SaveDB(ctx, subscription.DataTablesMap[data.AssetKey], conn); err != nil {
 				log.Error().Err(err).Msg("cannot save asset to database")
+				failures.Add(subscription.ID, 1)
 			}
 		}
 
 		if elem.CustomObject != nil && subscription.DataTablesMap[data.CustomKey] != "" {
 			if err := elem.CustomObject.SaveDB(ctx, subscription.DataTablesMap[data.CustomKey], conn); err != nil {
 				log.Error().Err(err).Msg("cannot save custom data to database")
+				failures.Add(subscription.ID, 1)
 			}
 		}
 
 		if elem.EconomicIndicator != nil && subscription.DataTablesMap[data.EconomicIndicatorKey] != "" {
 			if err := elem.EconomicIndicator.SaveDB(ctx, subscription.DataTablesMap[data.EconomicIndicatorKey], conn); err != nil {
 				log.Error().Err(err).Msg("cannot save economic indicator to database")
+				failures.Add(subscription.ID, 1)
 			}
 		}
 
 		if elem.EodQuote != nil && subscription.DataTablesMap[data.EODKey] != "" {
 			if err := elem.EodQuote.SaveDB(ctx, subscription.DataTablesMap[data.EODKey], conn); err != nil {
 				log.Error().Err(err).Msg("cannot save eod quote to database")
+				failures.Add(subscription.ID, 1)
 			}
 		}
 
@@ -579,7 +597,7 @@ func (myLibrary *Library) SaveObservations(queue <-chan *data.Observation, wg *s
 
 			buf, ok := fundamentalsBufs[subscription.ID]
 			if !ok {
-				buf = &fundamentalBuffer{tbl: tbl, rows: make([]*data.Fundamental, 0, observationBatchSize)}
+				buf = &fundamentalBuffer{subscriptionID: subscription.ID, tbl: tbl, rows: make([]*data.Fundamental, 0, observationBatchSize)}
 				fundamentalsBufs[subscription.ID] = buf
 			}
 
@@ -593,12 +611,14 @@ func (myLibrary *Library) SaveObservations(queue <-chan *data.Observation, wg *s
 		if elem.IndexSnapshot != nil && subscription.DataTablesMap[data.IndexSnapshotKey] != "" {
 			if err := elem.IndexSnapshot.SaveDB(ctx, subscription.DataTablesMap[data.IndexSnapshotKey], conn); err != nil {
 				log.Error().Err(err).Msg("cannot save index snapshot to database")
+				failures.Add(subscription.ID, 1)
 			}
 		}
 
 		if elem.IndexChange != nil && subscription.DataTablesMap[data.IndexChangelogKey] != "" {
 			if err := elem.IndexChange.SaveDB(ctx, subscription.DataTablesMap[data.IndexChangelogKey], conn); err != nil {
 				log.Error().Err(err).Msg("cannot save index change to database")
+				failures.Add(subscription.ID, 1)
 			}
 		}
 
@@ -607,7 +627,7 @@ func (myLibrary *Library) SaveObservations(queue <-chan *data.Observation, wg *s
 
 			buf, ok := intradayBufs[subscription.ID]
 			if !ok {
-				buf = &intradayBuffer{tbl: tbl, rows: make([]*data.IntradayBar, 0, intradayBatchSize)}
+				buf = &intradayBuffer{subscriptionID: subscription.ID, tbl: tbl, rows: make([]*data.IntradayBar, 0, intradayBatchSize)}
 				intradayBufs[subscription.ID] = buf
 			}
 
@@ -621,6 +641,7 @@ func (myLibrary *Library) SaveObservations(queue <-chan *data.Observation, wg *s
 		if elem.MarketHoliday != nil && subscription.DataTablesMap[data.MarketHolidaysKey] != "" {
 			if err := elem.MarketHoliday.SaveDB(ctx, subscription.DataTablesMap[data.MarketHolidaysKey], conn); err != nil {
 				log.Error().Err(err).Msg("cannot save market holiday to database")
+				failures.Add(subscription.ID, 1)
 			}
 		}
 
@@ -629,7 +650,7 @@ func (myLibrary *Library) SaveObservations(queue <-chan *data.Observation, wg *s
 
 			buf, ok := metricsBufs[subscription.ID]
 			if !ok {
-				buf = &metricBuffer{tbl: tbl, rows: make([]*data.Metric, 0, observationBatchSize)}
+				buf = &metricBuffer{subscriptionID: subscription.ID, tbl: tbl, rows: make([]*data.Metric, 0, observationBatchSize)}
 				metricsBufs[subscription.ID] = buf
 			}
 
@@ -643,18 +664,21 @@ func (myLibrary *Library) SaveObservations(queue <-chan *data.Observation, wg *s
 		if elem.Rating != nil && subscription.DataTablesMap[data.RatingKey] != "" {
 			if err := elem.Rating.SaveDB(ctx, subscription.DataTablesMap[data.RatingKey], conn); err != nil {
 				log.Error().Err(err).Msg("cannot save rating to database")
+				failures.Add(subscription.ID, 1)
 			}
 		}
 
 		if elem.Consensus != nil && subscription.DataTablesMap[data.ConsensusKey] != "" {
 			if err := elem.Consensus.SaveDB(ctx, subscription.DataTablesMap[data.ConsensusKey], conn); err != nil {
 				log.Error().Err(err).Msg("cannot save consensus to database")
+				failures.Add(subscription.ID, 1)
 			}
 		}
 
 		if elem.Estimate != nil && subscription.DataTablesMap[data.EstimateKey] != "" {
 			if err := elem.Estimate.SaveDB(ctx, subscription.DataTablesMap[data.EstimateKey], conn); err != nil {
 				log.Error().Err(err).Msg("cannot save estimate to database")
+				failures.Add(subscription.ID, 1)
 			}
 		}
 	}

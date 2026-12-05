@@ -198,7 +198,9 @@ func RunSubscription(ctx context.Context, lib *library.Library, sub *library.Sub
 
 	wg.Add(1)
 
-	go lib.SaveObservations(saveChan, &wg, nil)
+	saveFailures := library.NewSaveFailures()
+
+	go lib.SaveObservations(saveChan, &wg, nil, saveFailures)
 
 	emitStarted(opts.Run, sub)
 
@@ -300,6 +302,8 @@ func RunSubscription(ctx context.Context, lib *library.Library, sub *library.Sub
 
 	close(observeChan)
 	wg.Wait()
+
+	saveFailures.Apply(&summary)
 
 	progress.Flush()
 

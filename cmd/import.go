@@ -111,7 +111,9 @@ Examples:
 		var wg sync.WaitGroup
 		wg.Add(1)
 
-		go myLibrary.SaveObservations(outChan, &wg, nil)
+		saveFailures := library.NewSaveFailures()
+
+		go myLibrary.SaveObservations(outChan, &wg, nil, saveFailures)
 
 		fetchLogger := log.With().Str("SubscriptionID", sub.ID.String()).Logger()
 		fetchCtx := fetchLogger.WithContext(ctx)
@@ -139,6 +141,8 @@ Examples:
 
 		close(outChan)
 		wg.Wait()
+
+		saveFailures.Apply(&summary)
 
 		// Persist run history
 		if err := myLibrary.SaveRunHistory(ctx, summary); err != nil {
