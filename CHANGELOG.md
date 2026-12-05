@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-05
+
+### Changed
+
+- Intraday minute bars now store prices and volume as exact decimals with six decimal places instead of floating-point numbers. New intraday tables take about 45% less disk space. Values with more than six decimal places are rounded to six, and a bar with a value that is not a finite number fails the run instead of being saved.
+- Intraday tables now merge each year an hour after its last write, so bars imported more than once (by a backfill or a rerun) no longer stay duplicated.
+- Intraday tables created by an earlier version still have floating-point columns, and saves into them will fail. Convert each existing intraday table to the new column types before upgrading.
+- pvbt 0.14.1 or later is required to read intraday bars from the new tables.
+
 ## [0.7.3] - 2026-12-04
 
 ### Changed
@@ -240,7 +249,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `pvdata run` respects the `--lookback` flag for SEC imports.
 - SEC fundamentals accuracy improvements across many filer types.
 
-[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.7.3...HEAD
+[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/penny-vault/pvdata/compare/v0.7.3...v0.8.0
 [0.7.3]: https://github.com/penny-vault/pvdata/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/penny-vault/pvdata/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/penny-vault/pvdata/compare/v0.7.0...v0.7.1
