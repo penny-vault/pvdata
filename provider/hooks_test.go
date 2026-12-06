@@ -1,9 +1,85 @@
 package provider
 
 import (
+	"time"
+
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
+
+	"github.com/penny-vault/pvdata/data"
 )
+
+var _ = Describe("StitchEodSources", func() {
+	day := func(d int) time.Time { return time.Date(2026, 4, d, 0, 0, 0, 0, time.UTC) }
+	row := func(d int, closeVal, dividend float64) SourcedEodRow {
+		return SourcedEodRow{EventDate: day(d), EodRow: EodRow{Close: closeVal, Dividend: dividend, SplitFactor: 1.0}}
+	}
+
+	boundary := day(24)
+	sources := []data.ViewSource{
+		{TableName: "legacy", UntilDate: &boundary},
+		{TableName: "tiingo", FromDate: &boundary},
+	}
+
+	It("keeps only rows inside each source's window and orders them newest first", func() {
+		rowsByTable := map[string][]SourcedEodRow{
+			// legacy carries a row on the boundary date that the view hides
+			"legacy": {row(22, 110.31, 0), row(23, 110.32, 0), row(24, 110.35, 0)},
+			// tiingo starts before the boundary; those rows are hidden too
+			"tiingo": {row(21, 110.29, 0), row(24, 110.35, 0), row(27, 110.00, 0.40)},
+		}
+
+		stitched := StitchEodSources(sources, rowsByTable)
+
+		Expect(stitched).To(HaveLen(4))
+		Expect(stitched[0].EventDate).To(Equal(day(27)))
+		Expect(stitched[0].Table).To(Equal("tiingo"))
+		Expect(stitched[1].EventDate).To(Equal(day(24)))
+		Expect(stitched[1].Table).To(Equal("tiingo"))
+		Expect(stitched[2].EventDate).To(Equal(day(23)))
+		Expect(stitched[2].Table).To(Equal("legacy"))
+		Expect(stitched[3].EventDate).To(Equal(day(22)))
+		Expect(stitched[3].Table).To(Equal("legacy"))
+	})
+
+	It("prefers the earlier source when two sources hold the same date", func() {
+		unbounded := []data.ViewSource{{TableName: "a"}, {TableName: "b"}}
+		rowsByTable := map[string][]SourcedEodRow{
+			"a": {row(23, 1.0, 0)},
+			"b": {row(23, 2.0, 0)},
+		}
+
+		stitched := StitchEodSources(unbounded, rowsByTable)
+
+		Expect(stitched).To(HaveLen(1))
+		Expect(stitched[0].Table).To(Equal("a"))
+		Expect(stitched[0].Close).To(Equal(1.0))
+	})
+
+	It("carries dividends from the newer source into the older source's adj_close", func() {
+		rowsByTable := map[string][]SourcedEodRow{
+			"legacy": {row(23, 110.32, 0)},
+			"tiingo": {row(24, 110.35, 0), row(27, 110.00, 0.40)},
+		}
+
+		stitched := StitchEodSources(sources, rowsByTable)
+
+		eodRows := make([]EodRow, len(stitched))
+		for i, r := range stitched {
+			eodRows[i] = r.EodRow
+		}
+
+		ComputeAdjustedClose(eodRows)
+
+		// The 0.40 dividend on the 27th adjusts both the 24th (tiingo)
+		// and the 23rd (legacy) by the same factor, so the day-over-day
+		// change in adj_close across the boundary equals the price change.
+		factor := 1 + 0.40/110.00
+		Expect(eodRows[1].AdjClose).To(BeNumerically("~", 110.35/factor, 1e-9))
+		Expect(eodRows[2].AdjClose).To(BeNumerically("~", 110.32/factor, 1e-9))
+		Expect(eodRows[1].AdjClose / eodRows[2].AdjClose).To(BeNumerically("~", 110.35/110.32, 1e-12))
+	})
+})
 
 var _ = Describe("ComputeAdjustedClose", func() {
 	It("returns unadjusted prices when no dividends or splits", func() {

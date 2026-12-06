@@ -17,6 +17,8 @@ package provider
 import (
 	"context"
 	"fmt"
+	"sort"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -105,46 +107,111 @@ func adjustEodWorkerCount() int {
 	return n
 }
 
-// adjustEodFigi runs the CRSP adjustment for a single figi: SELECT every
-// row in reverse chronological order, compute, and write the adj_close
-// values back via a single UNNEST update. Each call acquires its own
-// pool connection so callers may invoke it concurrently.
-func adjustEodFigi(ctx context.Context, lib *library.Library, tableName, figi string) error {
+// SourcedEodRow is one EOD row tagged with the table it was read from.
+type SourcedEodRow struct {
+	Table     string
+	EventDate time.Time
+	EodRow
+}
+
+// StitchEodSources merges rows read from each source of a published view
+// into one newest-first history. Rows outside a source's date window are
+// dropped; when two sources hold the same date, the earlier source wins.
+func StitchEodSources(sources []data.ViewSource, rowsByTable map[string][]SourcedEodRow) []SourcedEodRow {
+	seen := make(map[time.Time]bool)
+
+	var stitched []SourcedEodRow
+
+	for _, src := range sources {
+		for _, r := range rowsByTable[src.TableName] {
+			if src.FromDate != nil && r.EventDate.Before(*src.FromDate) {
+				continue
+			}
+
+			if src.UntilDate != nil && !r.EventDate.Before(*src.UntilDate) {
+				continue
+			}
+
+			if seen[r.EventDate] {
+				continue
+			}
+
+			seen[r.EventDate] = true
+			r.Table = src.TableName
+			stitched = append(stitched, r)
+		}
+	}
+
+	sort.SliceStable(stitched, func(i, j int) bool {
+		return stitched[i].EventDate.After(stitched[j].EventDate)
+	})
+
+	return stitched
+}
+
+// sourceWindowClause returns the SQL date filter for a view source, with
+// placeholders numbered from firstArg.
+func sourceWindowClause(src data.ViewSource, firstArg int) (string, []any) {
+	var (
+		clause string
+		args   []any
+	)
+
+	if src.FromDate != nil {
+		clause += fmt.Sprintf(" AND event_date >= $%d", firstArg+len(args))
+		args = append(args, *src.FromDate)
+	}
+
+	if src.UntilDate != nil {
+		clause += fmt.Sprintf(" AND event_date < $%d", firstArg+len(args))
+		args = append(args, *src.UntilDate)
+	}
+
+	return clause, args
+}
+
+// adjustEodFigi runs the CRSP adjustment for a single figi over every
+// source of the view, then writes each adj_close back to the table the
+// row came from. Each call acquires its own pool connection so callers
+// may invoke it concurrently.
+func adjustEodFigi(ctx context.Context, lib *library.Library, sources []data.ViewSource, figi string) error {
 	conn, err := lib.AcquireWithTimeout(ctx)
 	if err != nil {
 		return fmt.Errorf("acquire connection for %s: %w", figi, err)
 	}
 	defer conn.Release()
 
-	rows, err := conn.Query(ctx,
-		fmt.Sprintf("SELECT event_date, close, dividend, split_factor FROM %s WHERE composite_figi = $1 ORDER BY event_date DESC", tableName), figi)
-	if err != nil {
-		return fmt.Errorf("query eod for %s: %w", figi, err)
-	}
+	rowsByTable := make(map[string][]SourcedEodRow, len(sources))
 
-	type eodWithDate struct {
-		EventDate time.Time
-		EodRow
-	}
+	for _, src := range sources {
+		window, windowArgs := sourceWindowClause(src, 2)
 
-	var records []eodWithDate
-
-	for rows.Next() {
-		var r eodWithDate
-		if err := rows.Scan(&r.EventDate, &r.Close, &r.Dividend, &r.SplitFactor); err != nil {
-			rows.Close()
-			return fmt.Errorf("scan eod row for %s: %w", figi, err)
+		rows, err := conn.Query(ctx,
+			fmt.Sprintf("SELECT event_date, close, dividend, split_factor FROM %s WHERE composite_figi = $1%s",
+				src.TableName, window),
+			append([]any{figi}, windowArgs...)...)
+		if err != nil {
+			return fmt.Errorf("query %s for %s: %w", src.TableName, figi, err)
 		}
 
-		records = append(records, r)
+		for rows.Next() {
+			var r SourcedEodRow
+			if err := rows.Scan(&r.EventDate, &r.Close, &r.Dividend, &r.SplitFactor); err != nil {
+				rows.Close()
+				return fmt.Errorf("scan %s row for %s: %w", src.TableName, figi, err)
+			}
+
+			rowsByTable[src.TableName] = append(rowsByTable[src.TableName], r)
+		}
+
+		rows.Close()
+
+		if err := rows.Err(); err != nil {
+			return fmt.Errorf("iterate %s rows for %s: %w", src.TableName, figi, err)
+		}
 	}
 
-	rows.Close()
-
-	if err := rows.Err(); err != nil {
-		return fmt.Errorf("iterate eod rows for %s: %w", figi, err)
-	}
-
+	records := StitchEodSources(sources, rowsByTable)
 	if len(records) == 0 {
 		return nil
 	}
@@ -156,29 +223,92 @@ func adjustEodFigi(ctx context.Context, lib *library.Library, tableName, figi st
 
 	ComputeAdjustedClose(eodRows)
 
-	dates := make([]time.Time, len(records))
-	adjs := make([]float64, len(records))
-
-	for i, r := range records {
-		dates[i] = r.EventDate
-		adjs[i] = eodRows[i].AdjClose
+	type update struct {
+		dates []time.Time
+		adjs  []float64
 	}
 
-	if _, err := conn.Exec(ctx,
-		fmt.Sprintf(`UPDATE %s SET adj_close = u.adj
-		FROM unnest($1::date[], $2::float8[]) AS u(d, adj)
-		WHERE composite_figi = $3 AND event_date = u.d`, tableName),
-		dates, adjs, figi); err != nil {
-		return fmt.Errorf("batch update adj_close for %s: %w", figi, err)
+	updates := make(map[string]*update)
+
+	for i, r := range records {
+		u, ok := updates[r.Table]
+		if !ok {
+			u = &update{}
+			updates[r.Table] = u
+		}
+
+		u.dates = append(u.dates, r.EventDate)
+		u.adjs = append(u.adjs, eodRows[i].AdjClose)
+	}
+
+	tx, err := conn.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin adj_close update for %s: %w", figi, err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck // no-op after commit
+
+	for table, u := range updates {
+		if _, err := tx.Exec(ctx,
+			fmt.Sprintf(`UPDATE %s SET adj_close = u.adj
+			FROM unnest($1::date[], $2::float8[]) AS u(d, adj)
+			WHERE composite_figi = $3 AND event_date = u.d`, table),
+			u.dates, u.adjs, figi); err != nil {
+			return fmt.Errorf("batch update adj_close in %s for %s: %w", table, figi, err)
+		}
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit adj_close update for %s: %w", figi, err)
 	}
 
 	return nil
 }
 
-// AdjustEodPrices is a PostFetch hook that computes adjusted close prices
-// for all assets in the subscription's EOD table. Figis are processed
-// concurrently by a worker pool; each worker takes its own pool
-// connection. Worker count is configurable via db.adjust_workers.
+// eodAdjustmentSources returns the sources adj_close must be computed over
+// for tableName: the sources of the published EOD view that contains it,
+// or the table alone when no view does.
+func eodAdjustmentSources(ctx context.Context, lib *library.Library, tableName string) ([]data.ViewSource, error) {
+	views, err := library.LoadPublishedViews(ctx, lib.Pool)
+	if err != nil {
+		return nil, fmt.Errorf("load published views: %w", err)
+	}
+
+	var matched []*library.PublishedView
+
+	for _, pv := range views {
+		if pv.DataTypeKey != data.EODKey {
+			continue
+		}
+
+		for _, src := range pv.Sources {
+			if src.TableName == tableName {
+				matched = append(matched, pv)
+				break
+			}
+		}
+	}
+
+	switch len(matched) {
+	case 0:
+		return []data.ViewSource{{TableName: tableName}}, nil
+	case 1:
+		return matched[0].Sources, nil
+	default:
+		names := make([]string, len(matched))
+		for i, pv := range matched {
+			names[i] = pv.ViewName
+		}
+
+		return nil, fmt.Errorf("table %s is in more than one published EOD view (%s); adj_close can only follow one", tableName, strings.Join(names, ", "))
+	}
+}
+
+// AdjustEodPrices is a PostFetch hook that computes adjusted close prices.
+// When the subscription's EOD table is part of a published view, adj_close
+// is computed over all of the view's sources together, because it depends
+// on every later dividend and split, including those in other tables.
+// Figis are processed concurrently by a worker pool; each worker takes its
+// own pool connection. Worker count is configurable via db.adjust_workers.
 func AdjustEodPrices(ctx context.Context, subscription *library.Subscription) error {
 	tableName := subscription.DataTablesMap[data.EODKey]
 	if tableName == "" {
@@ -187,7 +317,12 @@ func AdjustEodPrices(ctx context.Context, subscription *library.Subscription) er
 
 	log.Info().Str("Table", tableName).Msg("adjusting EOD prices")
 
-	figis, err := loadDistinctFigis(ctx, subscription.Library, tableName)
+	sources, err := eodAdjustmentSources(ctx, subscription.Library, tableName)
+	if err != nil {
+		return err
+	}
+
+	figis, err := loadDistinctFigis(ctx, subscription.Library, sources)
 	if err != nil {
 		return err
 	}
@@ -216,7 +351,7 @@ func AdjustEodPrices(ctx context.Context, subscription *library.Subscription) er
 	for range workers {
 		g.Go(func() error {
 			for figi := range jobs {
-				if err := adjustEodFigi(gctx, subscription.Library, tableName, figi); err != nil {
+				if err := adjustEodFigi(gctx, subscription.Library, sources, figi); err != nil {
 					return err
 				}
 
@@ -273,16 +408,27 @@ func AdjustEodPrices(ctx context.Context, subscription *library.Subscription) er
 	return nil
 }
 
-// loadDistinctFigis returns the set of composite_figis present in
-// tableName, used to drive the per-figi adjustment loop.
-func loadDistinctFigis(ctx context.Context, lib *library.Library, tableName string) ([]string, error) {
+// loadDistinctFigis returns the set of composite_figis visible across the
+// sources, used to drive the per-figi adjustment loop.
+func loadDistinctFigis(ctx context.Context, lib *library.Library, sources []data.ViewSource) ([]string, error) {
 	conn, err := lib.AcquireWithTimeout(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("acquire connection for figi list: %w", err)
 	}
 	defer conn.Release()
 
-	rows, err := conn.Query(ctx, fmt.Sprintf("SELECT DISTINCT composite_figi FROM %s", tableName))
+	var (
+		legs []string
+		args []any
+	)
+
+	for _, src := range sources {
+		window, windowArgs := sourceWindowClause(src, len(args)+1)
+		legs = append(legs, fmt.Sprintf("SELECT DISTINCT composite_figi FROM %s WHERE TRUE%s", src.TableName, window))
+		args = append(args, windowArgs...)
+	}
+
+	rows, err := conn.Query(ctx, strings.Join(legs, " UNION "), args...)
 	if err != nil {
 		return nil, fmt.Errorf("query distinct figis: %w", err)
 	}
