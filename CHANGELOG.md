@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-06
+
 ### Added
 
 - Tables `sec_fee_rates` and `finra_taf_rates` hold the SEC Section 31 fee and the FINRA Trading Activity Fee on stock sales, seeded with the 2026 rates. pvbt reads them to charge these fees in backtests.
@@ -267,7 +269,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `pvdata run` respects the `--lookback` flag for SEC imports.
 - SEC fundamentals accuracy improvements across many filer types.
 
-[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.8.2...HEAD
+[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/penny-vault/pvdata/compare/v0.8.2...v0.9.0
 [0.8.2]: https://github.com/penny-vault/pvdata/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/penny-vault/pvdata/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/penny-vault/pvdata/compare/v0.7.3...v0.8.0
