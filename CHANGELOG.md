@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Tables `sec_fee_rates` and `finra_taf_rates` hold the SEC Section 31 fee and the FINRA Trading Activity Fee on stock sales, seeded with the 2026 rates. pvbt reads them to charge these fees in backtests.
+
 ## [0.8.2] - 2026-12-05
 
 ### Fixed
