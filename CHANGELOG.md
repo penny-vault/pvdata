@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-06
+
+### Changed
+
+- `adj_close` in EOD tables is now stored as a floating-point number instead of a decimal with four places. Assets with many reverse splits (such as TOPS) no longer fail with a numeric overflow, and very small adjusted prices are no longer rounded to zero.
+- Upgrading converts the `adj_close` column in every EOD table when `pvdata serve` starts. Large tables take a while to convert, the `eod` view cannot be read until it finishes, and the conversion needs free disk space about the size of the largest EOD table. The first EOD run afterward updates nearly every row once.
+- EOD runs now update only the adjusted prices that changed, instead of rewriting every row on every run.
+
+### Fixed
+
+- If adjusting prices fails for one asset, the remaining assets are still adjusted. The run still fails and logs each asset that could not be adjusted.
+- Tiingo and Sharadar logs no longer include your API key in request URLs.
+
 ## [0.9.1] - 2026-12-06
 
 ### Fixed
@@ -275,7 +288,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `pvdata run` respects the `--lookback` flag for SEC imports.
 - SEC fundamentals accuracy improvements across many filer types.
 
-[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.9.1...HEAD
+[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/penny-vault/pvdata/compare/v0.9.1...v0.10.0
 [0.9.1]: https://github.com/penny-vault/pvdata/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/penny-vault/pvdata/compare/v0.8.2...v0.9.0
 [0.8.2]: https://github.com/penny-vault/pvdata/compare/v0.8.1...v0.8.2
