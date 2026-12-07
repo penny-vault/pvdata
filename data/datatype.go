@@ -268,8 +268,16 @@ WHEN (NEW.adj_close IS NULL AND NEW.close IS NOT NULL)
 EXECUTE PROCEDURE adj_close_default();`,
 		Migrations: []string{
 			// adj_close is computed in float64; NUMERIC(18, 4) overflowed on
-			// serial reverse splits and rounded small values to zero.
-			`ALTER TABLE %[1]s ALTER COLUMN adj_close TYPE DOUBLE PRECISION;`,
+			// serial reverse splits and rounded small values to zero. The
+			// trigger's WHEN clause references adj_close, so it must be
+			// dropped before the type change and recreated after.
+			`DROP TRIGGER IF EXISTS %[1]s_adj_close_default ON %[1]s;
+ALTER TABLE %[1]s ALTER COLUMN adj_close TYPE DOUBLE PRECISION;
+CREATE TRIGGER %[1]s_adj_close_default
+BEFORE INSERT ON %[1]s
+FOR EACH ROW
+WHEN (NEW.adj_close IS NULL AND NEW.close IS NOT NULL)
+EXECUTE PROCEDURE adj_close_default();`,
 		},
 		Version:       1,
 		IsPartitioned: true,
