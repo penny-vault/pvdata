@@ -251,7 +251,7 @@ open           NUMERIC(12, 4)        NOT NULL DEFAULT 0.0,
 high           NUMERIC(12, 4)        NOT NULL DEFAULT 0.0,
 low            NUMERIC(12, 4)        NOT NULL DEFAULT 0.0,
 close          NUMERIC(12, 4)        NOT NULL DEFAULT 0.0,
-adj_close      NUMERIC(18, 4)        NOT NULL DEFAULT 0.0,
+adj_close      DOUBLE PRECISION      NOT NULL DEFAULT 0.0,
 volume         BIGINT                NOT NULL DEFAULT 0.0,
 dividend       NUMERIC(12, 4)        NOT NULL DEFAULT 0.0,
 split_factor   NUMERIC(9, 6)         NOT NULL DEFAULT 1.0,
@@ -266,8 +266,20 @@ BEFORE INSERT ON %[1]s
 FOR EACH ROW
 WHEN (NEW.adj_close IS NULL AND NEW.close IS NOT NULL)
 EXECUTE PROCEDURE adj_close_default();`,
-		Migrations:    []string{},
-		Version:       0,
+		Migrations: []string{
+			// adj_close is computed in float64; NUMERIC(18, 4) overflowed on
+			// serial reverse splits and rounded small values to zero. The
+			// trigger's WHEN clause references adj_close, so it must be
+			// dropped before the type change and recreated after.
+			`DROP TRIGGER IF EXISTS %[1]s_adj_close_default ON %[1]s;
+ALTER TABLE %[1]s ALTER COLUMN adj_close TYPE DOUBLE PRECISION;
+CREATE TRIGGER %[1]s_adj_close_default
+BEFORE INSERT ON %[1]s
+FOR EACH ROW
+WHEN (NEW.adj_close IS NULL AND NEW.close IS NOT NULL)
+EXECUTE PROCEDURE adj_close_default();`,
+		},
+		Version:       1,
 		IsPartitioned: true,
 	},
 	EstimateKey: {

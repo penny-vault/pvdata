@@ -251,7 +251,8 @@ func adjustEodFigi(ctx context.Context, lib *library.Library, sources []data.Vie
 		if _, err := tx.Exec(ctx,
 			fmt.Sprintf(`UPDATE %s SET adj_close = u.adj
 			FROM unnest($1::date[], $2::float8[]) AS u(d, adj)
-			WHERE composite_figi = $3 AND event_date = u.d`, table),
+			WHERE composite_figi = $3 AND event_date = u.d
+			  AND adj_close IS DISTINCT FROM u.adj`, table),
 			u.dates, u.adjs, figi); err != nil {
 			return fmt.Errorf("batch update adj_close in %s for %s: %w", table, figi, err)
 		}
@@ -343,7 +344,7 @@ func AdjustEodPrices(ctx context.Context, subscription *library.Subscription) er
 	started := time.Now()
 	heartbeat := rate.Sometimes{Interval: 15 * time.Second}
 
-	var processed atomic.Int64
+	var processed, failed atomic.Int64
 
 	jobs := make(chan string)
 	g, gctx := errgroup.WithContext(ctx)
@@ -352,7 +353,13 @@ func AdjustEodPrices(ctx context.Context, subscription *library.Subscription) er
 		g.Go(func() error {
 			for figi := range jobs {
 				if err := adjustEodFigi(gctx, subscription.Library, sources, figi); err != nil {
-					return err
+					if gctx.Err() != nil {
+						return err
+					}
+
+					// One bad figi must not leave every remaining figi unadjusted.
+					failed.Add(1)
+					log.Error().Err(err).Str("Table", tableName).Str("Figi", figi).Msg("EOD price adjustment failed for figi")
 				}
 
 				done := processed.Add(1)
@@ -402,8 +409,13 @@ func AdjustEodPrices(ctx context.Context, subscription *library.Subscription) er
 	log.Info().
 		Str("Table", tableName).
 		Int("Assets", len(figis)).
+		Int64("Failed", failed.Load()).
 		Str("elapsed", time.Since(started).Round(time.Second).String()).
 		Msg("EOD price adjustment complete")
+
+	if n := failed.Load(); n > 0 {
+		return fmt.Errorf("eod price adjustment failed for %d of %d figis; see log for each figi", n, len(figis))
+	}
 
 	return nil
 }
