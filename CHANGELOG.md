@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-06
+
+### Fixed
+
+- Adjusted close prices in `eod` now account for dividends and splits recorded in every table the view combines. Previously `adj_close` dropped sharply on 2026-04-24 even when the price was flat, and older history for some tickers (such as SPY, TIP, and VEA) ignored dividends paid after December 2025, so returns measured across those dates came out too low. Prices are corrected on the first EOD run after upgrading. EOD runs now take longer, because adjusted prices are recomputed over each asset's full history.
+
 ## [0.9.0] - 2026-12-06
 
 ### Added
@@ -269,7 +275,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `pvdata run` respects the `--lookback` flag for SEC imports.
 - SEC fundamentals accuracy improvements across many filer types.
 
-[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/penny-vault/pvdata/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/penny-vault/pvdata/compare/v0.8.2...v0.9.0
 [0.8.2]: https://github.com/penny-vault/pvdata/compare/v0.8.1...v0.8.2
 [0.8.1]: https://github.com/penny-vault/pvdata/compare/v0.8.0...v0.8.1
