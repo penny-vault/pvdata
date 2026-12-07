@@ -316,7 +316,7 @@ func downloadTiingoEODQuotes(ctx context.Context, subscription *library.Subscrip
 				}
 
 				if resp.StatusCode() >= 300 {
-					logger.Error().Int("StatusCode", resp.StatusCode()).Str("Ticker", ticker).Str("URL", resp.Request.URL).Msg("tiigno returned an invalid HTTP response")
+					logger.Error().Int("StatusCode", resp.StatusCode()).Str("Ticker", ticker).Str("URL", url).Str("StartDate", startDateStr).Msg("tiingo returned an invalid HTTP response")
 					continue
 				}
 

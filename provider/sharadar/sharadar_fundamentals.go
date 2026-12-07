@@ -278,7 +278,7 @@ func downloadSharadarFundamentals(ctx context.Context, subscription *library.Sub
 		return "", 0
 	}
 
-	logger.Debug().Str("URL", resp.Request.URL).Send()
+	logger.Debug().Str("URL", url).Str("Cursor", cursor).Str("LastUpdatedGte", lastUpdated.Format("2006-01-02")).Send()
 
 	responseBody := string(resp.Body())
 	result := gjson.Get(responseBody, "datatable.data")
