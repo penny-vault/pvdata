@@ -13,7 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package expenseratio_test
+package fundfee_test
 
 import (
 	"testing"
@@ -22,7 +22,7 @@ import (
 	. "github.com/onsi/gomega"
 )
 
-func TestExpenseRatio(t *testing.T) {
+func TestFundFee(t *testing.T) {
 	RegisterFailHandler(Fail)
-	RunSpecs(t, "Expense Ratio Suite")
+	RunSpecs(t, "Fund Fee Suite")
 }

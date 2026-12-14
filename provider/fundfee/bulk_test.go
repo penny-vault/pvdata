@@ -13,25 +13,26 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package expenseratio_test
+package fundfee_test
 
 import (
 	"os"
+	"time"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
-	"github.com/penny-vault/pvdata/provider/expenseratio"
+	"github.com/penny-vault/pvdata/provider/fundfee"
 )
 
 var _ = Describe("bulk data set file list", func() {
-	var files []expenseratio.BulkFile
+	var files []fundfee.BulkFile
 
 	BeforeEach(func() {
 		page, err := os.ReadFile("testdata/rr_datasets_page.html")
 		Expect(err).NotTo(HaveOccurred())
 
-		files = expenseratio.ParseBulkFileList(page, "https://www.sec.gov")
+		files = fundfee.ParseBulkFileList(page, "https://www.sec.gov")
 	})
 
 	It("lists every file from 2010q4 to the latest month, oldest first", func() {
@@ -55,7 +56,7 @@ var _ = Describe("bulk data set file list", func() {
 	})
 
 	It("selects only files that can hold filings since a date", func() {
-		since := expenseratio.FilesSince(files, day("2026-09-15"))
+		since := fundfee.FilesSince(files, day("2026-09-15"))
 
 		labels := make([]string, 0, len(since))
 		for _, file := range since {
@@ -66,6 +67,16 @@ var _ = Describe("bulk data set file list", func() {
 	})
 
 	It("selects every file on the first run", func() {
-		Expect(expenseratio.FilesSince(files, day("0001-01-01"))).To(HaveLen(len(files)))
+		Expect(fundfee.FilesSince(files, time.Time{})).To(HaveLen(len(files)))
+	})
+
+	It("ignores links whose labels are not a year, quarter or month", func() {
+		page := []byte(`<a href="/files/dera/data/x/2026q5_rr1.zip">bad</a>` +
+			`<a href="/files/dera/data/x/2026-13_rr1.zip">bad</a>` +
+			`<a href="/files/dera/data/x/2026q1_rr1.zip">good</a>`)
+
+		list := fundfee.ParseBulkFileList(page, "https://www.sec.gov")
+		Expect(list).To(HaveLen(1))
+		Expect(list[0].Label).To(Equal("2026q1"))
 	})
 })

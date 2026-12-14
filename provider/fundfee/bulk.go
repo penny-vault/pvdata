@@ -13,7 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package expenseratio
+package fundfee
 
 import (
 	"archive/zip"
@@ -85,7 +85,7 @@ func bulkPeriodEnd(label string) (time.Time, bool) {
 		year, err1 := strconv.Atoi(label[:4])
 		quarter, err2 := strconv.Atoi(label[5:])
 
-		if err1 != nil || err2 != nil {
+		if err1 != nil || err2 != nil || quarter < 1 || quarter > 4 {
 			return time.Time{}, false
 		}
 
@@ -127,6 +127,9 @@ type ProspectusFee struct {
 	ClassID       string
 	Net           float64
 	Gross         *float64
+	FrontLoad     *float64
+	DeferredLoad  *float64
+	RedemptionFee *float64
 }
 
 // Dimensions allowed on a fee row. Any other dimension means the row is not
@@ -138,10 +141,21 @@ var feeDimensions = map[string]bool{
 	"DocumentInformationDocument": true,
 }
 
+// Fee table tags read from num.tsv. A deferred load is stated over the
+// offering price or, for some funds, over the lesser of price and proceeds.
 const (
-	tagGross = "ExpensesOverAssets"
-	tagNet   = "NetExpensesOverAssets"
+	tagGross             = "ExpensesOverAssets"
+	tagNet               = "NetExpensesOverAssets"
+	tagFrontLoad         = "MaximumSalesChargeImposedOnPurchasesOverOfferingPrice"
+	tagDeferredLoad      = "MaximumDeferredSalesChargeOverOfferingPrice"
+	tagDeferredLoadOther = "MaximumDeferredSalesChargeOverOther"
+	tagRedemptionFee     = "RedemptionFeeOverRedemption"
 )
+
+var feeTags = map[string]bool{
+	tagGross: true, tagNet: true, tagFrontLoad: true,
+	tagDeferredLoad: true, tagDeferredLoadOther: true, tagRedemptionFee: true,
+}
 
 // ParseBulkZip reads the fee tables from a data set zip file.
 func ParseBulkZip(path string) ([]ProspectusFee, error) {
@@ -192,102 +206,103 @@ func ParseBulk(sub, num io.Reader) ([]ProspectusFee, error) {
 		return nil, err
 	}
 
-	reader := newTSVReader(num)
-
-	header, err := reader.Read()
+	table, err := openTSV(num, "num.tsv", "adsh", "tag", "series", "class", "otherdims", "value")
 	if err != nil {
-		return nil, fmt.Errorf("read num.tsv header: %w", err)
-	}
-
-	col := columnIndex(header)
-	for _, name := range []string{"adsh", "tag", "series", "class", "otherdims", "value"} {
-		if _, ok := col[name]; !ok {
-			return nil, fmt.Errorf("num.tsv has no %s column", name)
-		}
+		return nil, err
 	}
 
 	type key struct{ accession, classID string }
 
-	type pair struct {
-		seriesID   string
-		gross, net *float64
+	type classFees struct {
+		seriesID string
+		values   map[string]float64
 	}
 
-	pairs := make(map[key]*pair)
+	byClass := make(map[key]*classFees)
 
 	var order []key
 
 	for {
-		row, err := reader.Read()
+		row, err := table.next()
 		if errors.Is(err, io.EOF) {
 			break
 		}
 
 		if err != nil {
-			return nil, fmt.Errorf("read num.tsv: %w", err)
+			return nil, err
 		}
 
-		tag := row[col["tag"]]
-		if tag != tagGross && tag != tagNet {
+		tag := row.get("tag")
+		if !feeTags[tag] {
 			continue
 		}
 
-		classID := row[col["class"]]
-		if classID == "" || !onlyFeeDimensions(row[col["otherdims"]]) {
+		classID := row.get("class")
+		if classID == "" || !onlyFeeDimensions(row.get("otherdims")) {
 			continue
 		}
 
-		value, err := strconv.ParseFloat(row[col["value"]], 64)
+		value, err := strconv.ParseFloat(row.get("value"), 64)
 		if err != nil {
 			continue
 		}
 
-		k := key{row[col["adsh"]], classID}
+		k := key{row.get("adsh"), classID}
 
-		p, ok := pairs[k]
+		class, ok := byClass[k]
 		if !ok {
-			p = &pair{seriesID: row[col["series"]]}
-			pairs[k] = p
+			class = &classFees{seriesID: row.get("series"), values: make(map[string]float64)}
+			byClass[k] = class
 			order = append(order, k)
 		}
 
-		if tag == tagGross && p.gross == nil {
-			p.gross = &value
-		}
-
-		if tag == tagNet && p.net == nil {
-			p.net = &value
+		// A class can appear in several documents of one filing; the first
+		// value wins.
+		if _, seen := class.values[tag]; !seen {
+			class.values[tag] = value
 		}
 	}
 
 	fees := make([]ProspectusFee, 0, len(order))
 
 	for _, k := range order {
-		p := pairs[k]
+		class := byClass[k]
 
 		s, ok := submissions[k.accession]
-		if !ok {
+		if !ok || s.effectiveDate.IsZero() {
 			continue
 		}
 
-		fee := ProspectusFee{
+		value := func(tags ...string) *float64 {
+			for _, tag := range tags {
+				if v, ok := class.values[tag]; ok {
+					return &v
+				}
+			}
+
+			return nil
+		}
+
+		// The expense ratio is required; a class with loads only is skipped.
+		net := value(tagNet, tagGross)
+		if net == nil {
+			continue
+		}
+
+		fees = append(fees, ProspectusFee{
 			Accession:     k.accession,
 			CIK:           s.cik,
 			Form:          s.form,
 			Filed:         s.filed,
 			EffectiveDate: s.effectiveDate,
-			SeriesID:      p.seriesID,
+			SeriesID:      class.seriesID,
 			ClassID:       k.classID,
-			Gross:         p.gross,
-		}
-
-		if p.net != nil {
-			fee.Net = *p.net
-		} else {
-			fee.Net = *p.gross
-		}
-
-		fees = append(fees, fee)
+			Net:           *net,
+			Gross:         value(tagGross),
+			FrontLoad:     value(tagFrontLoad),
+			DeferredLoad:  value(tagDeferredLoad, tagDeferredLoadOther),
+			RedemptionFee: value(tagRedemptionFee),
+		})
 	}
 
 	return fees, nil
@@ -296,65 +311,103 @@ func ParseBulk(sub, num io.Reader) ([]ProspectusFee, error) {
 // parseSubmissions reads sub.tsv. A filing's effective date is its
 // prospectus date, else its effective date, else the date it was filed.
 func parseSubmissions(sub io.Reader) (map[string]submission, error) {
-	reader := newTSVReader(sub)
-
-	header, err := reader.Read()
+	table, err := openTSV(sub, "sub.tsv", "adsh", "cik", "form", "filed", "pdate", "effdate")
 	if err != nil {
-		return nil, fmt.Errorf("read sub.tsv header: %w", err)
-	}
-
-	col := columnIndex(header)
-	for _, name := range []string{"adsh", "cik", "form", "filed", "pdate", "effdate"} {
-		if _, ok := col[name]; !ok {
-			return nil, fmt.Errorf("sub.tsv has no %s column", name)
-		}
+		return nil, err
 	}
 
 	out := make(map[string]submission)
 
 	for {
-		row, err := reader.Read()
+		row, err := table.next()
 		if errors.Is(err, io.EOF) {
 			break
 		}
 
 		if err != nil {
-			return nil, fmt.Errorf("read sub.tsv: %w", err)
+			return nil, err
 		}
 
-		cik, _ := strconv.Atoi(row[col["cik"]])
-		s := submission{cik: cik, form: row[col["form"]], filed: parseCompactDate(row[col["filed"]])}
+		cik, _ := strconv.Atoi(row.get("cik"))
+		s := submission{cik: cik, form: row.get("form"), filed: parseCompactDate(row.get("filed"))}
 
 		for _, name := range []string{"pdate", "effdate", "filed"} {
-			if date := parseCompactDate(row[col[name]]); !date.IsZero() {
+			if date := parseCompactDate(row.get(name)); !date.IsZero() {
 				s.effectiveDate = date
 				break
 			}
 		}
 
-		out[row[col["adsh"]]] = s
+		out[row.get("adsh")] = s
 	}
 
 	return out, nil
 }
 
-func newTSVReader(r io.Reader) *csv.Reader {
+// tsvTable reads a tab-separated data set file with a header row. Fields
+// are quoted when they hold tabs or quotes, so it reads them as CSV.
+type tsvTable struct {
+	name   string
+	reader *csv.Reader
+	col    map[string]int
+	width  int
+}
+
+func openTSV(r io.Reader, name string, required ...string) (*tsvTable, error) {
 	reader := csv.NewReader(r)
 	reader.Comma = '\t'
 	reader.LazyQuotes = true
 	reader.FieldsPerRecord = -1
 	reader.ReuseRecord = true
 
-	return reader
-}
-
-func columnIndex(header []string) map[string]int {
-	col := make(map[string]int, len(header))
-	for i, name := range header {
-		col[strings.TrimSpace(name)] = i
+	header, err := reader.Read()
+	if err != nil {
+		return nil, fmt.Errorf("read %s header: %w", name, err)
 	}
 
-	return col
+	table := &tsvTable{name: name, reader: reader, col: make(map[string]int, len(header))}
+	for i, column := range header {
+		table.col[strings.TrimSpace(column)] = i
+	}
+
+	for _, column := range required {
+		i, ok := table.col[column]
+		if !ok {
+			return nil, fmt.Errorf("%s has no %s column", name, column)
+		}
+
+		table.width = max(table.width, i+1)
+	}
+
+	return table, nil
+}
+
+type tsvRow struct {
+	fields []string
+	col    map[string]int
+}
+
+func (row tsvRow) get(column string) string {
+	return row.fields[row.col[column]]
+}
+
+// next returns the next row that has every required column; shorter rows
+// are skipped. It returns io.EOF at the end.
+func (table *tsvTable) next() (tsvRow, error) {
+	for {
+		fields, err := table.reader.Read()
+		if errors.Is(err, io.EOF) {
+			return tsvRow{}, io.EOF
+		}
+
+		if err != nil {
+			return tsvRow{}, fmt.Errorf("read %s: %w", table.name, err)
+		}
+
+		if len(fields) >= table.width {
+			return tsvRow{fields: fields, col: table.col}, nil
+		}
+	}
 }
 
 // onlyFeeDimensions reports whether every dimension in an otherdims value

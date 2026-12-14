@@ -13,7 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package expenseratio
+package fundfee
 
 import (
 	"time"
@@ -21,22 +21,22 @@ import (
 	"github.com/penny-vault/pvdata/data"
 )
 
-// maxPlausibleRatio rejects fee table values that are almost certainly a
+// maxPlausibleRatio rejects fee values that are almost certainly a
 // percentage tagged as a fraction (0.6965 for 0.6965%). About 1% of fee rows
-// in the bulk data sets look like this.
+// in the bulk data sets look like this. No expense ratio or load is 25%.
 const maxPlausibleRatio = 0.25
 
-// ProspectusRatios maps fee tables to pvdata funds through the share class
-// ticker. When several filings give a ratio for the same fund and effective
-// date, the latest filing wins. Fee tables whose net ratio is implausible are
-// returned separately so the caller can log them.
-func ProspectusRatios(fees []ProspectusFee, classes map[string]FundClass, funds map[string]*data.Asset, fetchedAt time.Time) ([]data.ExpenseRatio, []ProspectusFee) {
+// ProspectusFundFees maps fee tables to pvdata funds through the share class
+// ticker. When several filings give fees for the same fund and effective
+// date, the latest filing wins. Fee tables whose net expense ratio is
+// implausible are returned separately so the caller can log them.
+func ProspectusFundFees(fees []ProspectusFee, classes map[string]FundClass, funds map[string]*data.Asset, fetchedAt time.Time) ([]data.FundFee, []ProspectusFee) {
 	type key struct {
 		figi string
 		date time.Time
 	}
 
-	best := make(map[key]data.ExpenseRatio)
+	best := make(map[key]data.FundFee)
 
 	var (
 		order       []key
@@ -54,24 +54,27 @@ func ProspectusRatios(fees []ProspectusFee, classes map[string]FundClass, funds 
 			continue
 		}
 
-		if fee.Net < 0 || fee.Net >= maxPlausibleRatio {
+		if !plausibleRatio(fee.Net) {
 			implausible = append(implausible, fee)
 			continue
 		}
 
-		ratio := data.ExpenseRatio{
-			Ticker:          asset.Ticker,
-			CompositeFigi:   asset.CompositeFigi,
-			EffectiveDate:   fee.EffectiveDate,
-			Filed:           fee.Filed,
-			Net:             fee.Net,
-			Gross:           fee.Gross,
-			Method:          data.ExpenseRatioProspectus,
-			SourceForm:      fee.Form,
-			SourceAccession: fee.Accession,
-			SeriesID:        fee.SeriesID,
-			ClassID:         fee.ClassID,
-			FetchedAt:       fetchedAt,
+		fundFee := data.FundFee{
+			Ticker:            asset.Ticker,
+			CompositeFigi:     asset.CompositeFigi,
+			EffectiveDate:     fee.EffectiveDate,
+			Filed:             fee.Filed,
+			NetExpenseRatio:   fee.Net,
+			GrossExpenseRatio: plausibleOrNil(fee.Gross),
+			MaxFrontLoad:      plausibleOrNil(fee.FrontLoad),
+			MaxDeferredLoad:   plausibleOrNil(fee.DeferredLoad),
+			RedemptionFee:     plausibleOrNil(fee.RedemptionFee),
+			Method:            data.FundFeeProspectus,
+			SourceForm:        fee.Form,
+			SourceAccession:   fee.Accession,
+			SeriesID:          fee.SeriesID,
+			ClassID:           fee.ClassID,
+			FetchedAt:         fetchedAt,
 		}
 
 		k := key{asset.CompositeFigi, fee.EffectiveDate}
@@ -81,12 +84,12 @@ func ProspectusRatios(fees []ProspectusFee, classes map[string]FundClass, funds 
 			order = append(order, k)
 		}
 
-		if !seen || !ratio.Filed.Before(current.Filed) {
-			best[k] = ratio
+		if !seen || !fundFee.Filed.Before(current.Filed) {
+			best[k] = fundFee
 		}
 	}
 
-	out := make([]data.ExpenseRatio, 0, len(order))
+	out := make([]data.FundFee, 0, len(order))
 	for _, k := range order {
 		out = append(out, best[k])
 	}
@@ -94,7 +97,21 @@ func ProspectusRatios(fees []ProspectusFee, classes map[string]FundClass, funds 
 	return out, implausible
 }
 
-// fundTypes are the asset types that can carry an expense ratio.
+func plausibleRatio(ratio float64) bool {
+	return ratio >= 0 && ratio < maxPlausibleRatio
+}
+
+// plausibleOrNil drops an implausible optional value; the row keeps its
+// net expense ratio.
+func plausibleOrNil(value *float64) *float64 {
+	if value == nil || !plausibleRatio(*value) {
+		return nil
+	}
+
+	return value
+}
+
+// fundTypes are the asset types that can carry fund fees.
 var fundTypes = map[data.AssetType]bool{
 	data.MutualFund: true,
 	data.ETF:        true,

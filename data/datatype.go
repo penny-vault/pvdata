@@ -47,8 +47,8 @@ type Observation struct {
 	EconomicIndicator *EconomicIndicator
 	EodQuote          *Eod
 	Estimate          *Estimate
-	ExpenseRatio      *ExpenseRatio
 	Fundamental       *Fundamental
+	FundFee           *FundFee
 	IndexChange       *IndexChange
 	IndexSnapshot     *IndexSnapshot
 	IntradayBar       *IntradayBar
@@ -117,7 +117,7 @@ const (
 	EconomicIndicatorKey = "economic-indicator"
 	EODKey               = "eod"
 	EstimateKey          = "estimate"
-	ExpenseRatioKey      = "expense-ratio"
+	FundFeeKey           = "fund-fee"
 	FundamentalsKey      = "fundamental"
 	IndexSnapshotKey     = "index-snapshot"
 	IndexChangelogKey    = "index-changelog"
@@ -284,13 +284,14 @@ EXECUTE PROCEDURE adj_close_default();`,
 		Version:       1,
 		IsPartitioned: true,
 	},
-	ExpenseRatioKey: {
-		Name:       ExpenseRatioKey,
-		ViewName:   "fund_expense_ratios",
+	FundFeeKey: {
+		Name:       FundFeeKey,
+		ViewName:   "fund_fees",
 		DateColumn: "effective_date",
 		DedupKeys:  []string{"composite_figi", "effective_date"},
-		// Ratios are fractions of average net assets (0.0003 means 0.03%).
-		// filed is when the source filing reached EDGAR.
+		// Values are fractions (0.0003 means 0.03%): expense ratios of
+		// average net assets, loads of the offering price, the redemption
+		// fee of the amount redeemed. filed is when the filing reached EDGAR.
 		Schema: `CREATE TABLE %[1]s (
 ticker              TEXT          NOT NULL,
 composite_figi      CHARACTER(12) NOT NULL,
@@ -298,6 +299,9 @@ effective_date      DATE          NOT NULL,
 filed               DATE          NOT NULL,
 net_expense_ratio   NUMERIC       NOT NULL CHECK (net_expense_ratio >= 0),
 gross_expense_ratio NUMERIC       CHECK (gross_expense_ratio >= 0),
+max_front_load      NUMERIC       CHECK (max_front_load >= 0),
+max_deferred_load   NUMERIC       CHECK (max_deferred_load >= 0),
+redemption_fee      NUMERIC       CHECK (redemption_fee >= 0),
 method              TEXT          NOT NULL,
 source_form         TEXT          NOT NULL,
 source_accession    TEXT          NOT NULL,

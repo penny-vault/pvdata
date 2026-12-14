@@ -13,7 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package expenseratio
+package fundfee
 
 import (
 	"fmt"
@@ -112,31 +112,32 @@ func ParseCompanyFacts(body []byte) (CompanyFacts, error) {
 const (
 	// fullYearDays is the shortest period treated as a fiscal year.
 	fullYearDays = 300
+	// maxYearDays is the longest; it excludes inception-to-date periods.
+	maxYearDays = 380
 	// netAssetTolerance is how far a net-asset date may sit from the
 	// fiscal-year boundary it stands in for.
 	netAssetTolerance = 10 * 24 * time.Hour
 )
 
-// TrustRatios derives a trust's expense ratios from its 10-K and 10-Q facts:
-// one per fiscal year, from the tagged ratio when present and otherwise
-// total expenses (or the sponsor fee when no total is tagged) / average of
-// opening and closing net assets, plus the latest
-// 10-Q tagged ratio when it covers a fiscal year with no 10-K yet. Each
-// ratio's effective date is the start of its fiscal year.
-func TrustRatios(facts CompanyFacts, ticker, compositeFigi string, fetchedAt time.Time) []data.ExpenseRatio {
-	byStart := make(map[time.Time]data.ExpenseRatio)
+// TrustFundFees derives a trust's expense ratios from its 10-K and 10-Q
+// facts: one per fiscal year, from the tagged ratio when present and
+// otherwise total expenses over average net assets, plus the latest 10-Q
+// year-to-date ratio for a fiscal year with no 10-K yet. Each ratio's
+// effective date is the start of its fiscal year.
+func TrustFundFees(facts CompanyFacts, ticker, compositeFigi string, fetchedAt time.Time) []data.FundFee {
+	byStart := make(map[time.Time]data.FundFee)
 
-	add := func(fact CompanyFact, value float64, method data.ExpenseRatioMethod) {
+	add := func(fact CompanyFact, value float64, method data.FundFeeMethod) {
 		if _, ok := byStart[fact.Start]; ok {
 			return
 		}
 
-		byStart[fact.Start] = data.ExpenseRatio{
+		byStart[fact.Start] = data.FundFee{
 			Ticker:          ticker,
 			CompositeFigi:   compositeFigi,
 			EffectiveDate:   fact.Start,
 			Filed:           fact.Filed,
-			Net:             value,
+			NetExpenseRatio: value,
 			Method:          method,
 			SourceForm:      fact.Form,
 			SourceAccession: fact.Accession,
@@ -147,7 +148,7 @@ func TrustRatios(facts CompanyFacts, ticker, compositeFigi string, fetchedAt tim
 	for _, concept := range taggedRatioConcepts {
 		for _, fact := range latestPerPeriod(facts[concept]) {
 			if fact.Form == "10-K" && isFullYear(fact) {
-				add(fact, fact.Value, data.ExpenseRatioAnnualReport)
+				add(fact, fact.Value, data.FundFeeReported)
 			}
 		}
 	}
@@ -163,22 +164,20 @@ func TrustRatios(facts CompanyFacts, ticker, compositeFigi string, fetchedAt tim
 				continue
 			}
 
-			add(expense, expense.Value/average, data.ExpenseRatioComputed)
+			add(expense, expense.Value/average, data.FundFeeComputed)
 		}
 	}
 
-	var lastYearStart time.Time
-	for start := range byStart {
-		if start.After(lastYearStart) {
-			lastYearStart = start
-		}
+	// A 10-Q ratio is used only when it runs from the start of the fiscal
+	// year after the last 10-K; a quarter-only period would otherwise leave
+	// a stray row that the next 10-K never replaces.
+	lastYearEnd := lastFiscalYearEnd(facts)
+	if quarterly, ok := latestQuarterlyRatio(facts); ok && !lastYearEnd.IsZero() &&
+		quarterly.Start.Equal(lastYearEnd.AddDate(0, 0, 1)) {
+		add(quarterly, quarterly.Value, data.FundFeeReported)
 	}
 
-	if quarterly, ok := latestQuarterlyRatio(facts); ok && quarterly.Start.After(lastYearStart) {
-		add(quarterly, quarterly.Value, data.ExpenseRatioAnnualReport)
-	}
-
-	out := make([]data.ExpenseRatio, 0, len(byStart))
+	out := make([]data.FundFee, 0, len(byStart))
 	for _, ratio := range byStart {
 		out = append(out, ratio)
 	}
@@ -242,7 +241,24 @@ func latestPerPeriod(facts []CompanyFact) []CompanyFact {
 }
 
 func isFullYear(fact CompanyFact) bool {
-	return !fact.Start.IsZero() && fact.End.Sub(fact.Start) >= fullYearDays*24*time.Hour
+	length := fact.End.Sub(fact.Start)
+
+	return !fact.Start.IsZero() && length >= fullYearDays*24*time.Hour && length <= maxYearDays*24*time.Hour
+}
+
+// lastFiscalYearEnd is the end of the latest full-year period in any 10-K.
+func lastFiscalYearEnd(facts CompanyFacts) time.Time {
+	var end time.Time
+
+	for _, concept := range facts {
+		for _, fact := range concept {
+			if fact.Form == "10-K" && isFullYear(fact) && fact.End.After(end) {
+				end = fact.End
+			}
+		}
+	}
+
+	return end
 }
 
 // averageNetAssets averages the net assets reported at the start of a fiscal

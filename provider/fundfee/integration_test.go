@@ -15,7 +15,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package expenseratio
+package fundfee
 
 import (
 	"context"
@@ -32,15 +32,19 @@ import (
 // These specs reach live SEC EDGAR. They use no database.
 var _ = Describe("Integration", Ordered, func() {
 	var (
-		ctx context.Context
-		run *fetchRun
+		ctx  context.Context
+		run  *fetchRun
+		sent []data.FundFee
 	)
 
 	BeforeAll(func() {
 		ctx = context.Background()
 		run = &fetchRun{
-			client:    newClient("pvdata/1.0 integration-test@example.com", rate.NewLimiter(rate.Limit(maxRequestsPerSecond), 1)),
-			fetchedAt: time.Now(),
+			client:         newClient("pvdata/1.0 integration-test@example.com", rate.NewLimiter(rate.Limit(maxRequestsPerSecond), 1)),
+			fetchedAt:      time.Now(),
+			found:          make(map[string]string),
+			storedTrustAcc: make(map[string]bool),
+			emit:           func(fee data.FundFee) { sent = append(sent, fee) },
 		}
 
 		body, err := run.get(ctx, FundTickersURL)
@@ -48,6 +52,10 @@ var _ = Describe("Integration", Ordered, func() {
 
 		run.classes, err = ParseFundClasses(body)
 		Expect(err).NotTo(HaveOccurred())
+	})
+
+	BeforeEach(func() {
+		sent = nil
 	})
 
 	It("finds VTI, VOO, VFIAX and BND in the 2026q2 data set", func() {
@@ -72,11 +80,11 @@ var _ = Describe("Integration", Ordered, func() {
 			funds[ticker] = &data.Asset{Ticker: ticker, CompositeFigi: "TEST" + ticker, AssetType: data.ETF, Active: true}
 		}
 
-		ratios, _ := ProspectusRatios(fees, run.classes, funds, run.fetchedAt)
+		fundFees, _ := ProspectusFundFees(fees, run.classes, funds, run.fetchedAt)
 
 		got := map[string]float64{}
-		for _, ratio := range ratios {
-			got[ratio.Ticker] = ratio.Net
+		for _, fee := range fundFees {
+			got[fee.Ticker] = fee.NetExpenseRatio
 		}
 
 		Expect(got).To(HaveKeyWithValue("VTI", 0.0003))
@@ -93,9 +101,22 @@ var _ = Describe("Integration", Ordered, func() {
 			facts, err := ParseCompanyFacts(body)
 			Expect(err).NotTo(HaveOccurred())
 
-			ratios := TrustRatios(facts, ticker, "TEST"+ticker, run.fetchedAt)
-			Expect(ratios).NotTo(BeEmpty(), ticker)
-			Expect(ratios[len(ratios)-1].Net).To(BeNumerically(">", 0), ticker)
+			fees := TrustFundFees(facts, ticker, "TEST"+ticker, run.fetchedAt)
+			Expect(fees).NotTo(BeEmpty(), ticker)
+			Expect(fees[len(fees)-1].NetExpenseRatio).To(BeNumerically(">", 0), ticker)
+		}
+	})
+
+	It("reads SPY's history from its prospectuses", func() {
+		spy := &data.Asset{Ticker: "SPY", CompositeFigi: "TESTSPY", AssetType: data.ETF, Active: true}
+
+		Expect(run.unitTrustFees(ctx, spy, 884394)).To(Succeed())
+		Expect(len(sent)).To(BeNumerically(">=", 20))
+		Expect(sent[0].NetExpenseRatio).To(BeNumerically("~", 0.000945, 1e-12))
+		Expect(sent[0].SourceForm).To(Equal("485BPOS"))
+
+		for _, fee := range sent {
+			GinkgoWriter.Printf("%s %s %.4f%%\n", fee.EffectiveDate.Format(time.DateOnly), fee.SourceAccession, fee.NetExpenseRatio*100)
 		}
 	})
 })

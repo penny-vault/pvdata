@@ -585,9 +585,9 @@ func (myLibrary *Library) SaveObservations(queue <-chan *data.Observation, wg *s
 			}
 		}
 
-		if elem.ExpenseRatio != nil && subscription.DataTablesMap[data.ExpenseRatioKey] != "" {
-			if err := elem.ExpenseRatio.SaveDB(ctx, subscription.DataTablesMap[data.ExpenseRatioKey], conn); err != nil {
-				log.Error().Err(err).Msg("cannot save expense ratio to database")
+		if elem.FundFee != nil && subscription.DataTablesMap[data.FundFeeKey] != "" {
+			if err := elem.FundFee.SaveDB(ctx, subscription.DataTablesMap[data.FundFeeKey], conn); err != nil {
+				log.Error().Err(err).Msg("cannot save fund fees to database")
 				failures.Add(subscription.ID, 1)
 			}
 		}

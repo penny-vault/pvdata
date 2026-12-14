@@ -13,10 +13,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package expenseratio collects fund expense ratios from SEC EDGAR: N-1A
-// prospectus fee tables from SEC's bulk risk/return summary data sets, and
-// trust ratios from 10-K and 10-Q XBRL through the companyfacts API.
-package expenseratio
+// Package fundfee collects fund expense ratios and loads from SEC EDGAR:
+// N-1A prospectus fee tables from SEC's bulk risk/return summary data sets,
+// grantor and commodity trust ratios from 10-K and 10-Q XBRL, and unit
+// investment trust ratios from their prospectus documents.
+package fundfee
 
 import (
 	"context"
@@ -46,47 +47,53 @@ var (
 	FundTickersURL  = "https://www.sec.gov/files/company_tickers_mf.json"
 	IssuerTickerURL = "https://www.sec.gov/files/company_tickers.json"
 	CompanyFactsURL = "https://data.sec.gov/api/xbrl/companyfacts/"
+	SubmissionsURL  = "https://data.sec.gov/submissions/"
 )
 
-// maxRequestsPerSecond is SEC's fair-access limit.
-const maxRequestsPerSecond = 10
+const (
+	// maxRequestsPerSecond is SEC's fair-access limit.
+	maxRequestsPerSecond = 10
+	// maxMissedListed caps the tickers listed per asset type in the
+	// coverage summary; the count is always complete.
+	maxMissedListed = 50
+)
 
 func init() {
-	provider.Register("expenseratio", &ExpenseRatios{})
+	provider.Register("fundfee", &FundFees{})
 }
 
-type ExpenseRatios struct{}
+type FundFees struct{}
 
-func (e *ExpenseRatios) Name() string {
-	return "Expense Ratios"
+func (f *FundFees) Name() string {
+	return "Fund Fees"
 }
 
-func (e *ExpenseRatios) Description() string {
-	return "Fund expense ratios from SEC EDGAR prospectus fee tables and trust annual reports"
+func (f *FundFees) Description() string {
+	return "Fund expense ratios and loads from SEC EDGAR prospectuses and trust annual reports"
 }
 
-func (e *ExpenseRatios) ConfigDescription() map[string]string {
+func (f *FundFees) ConfigDescription() map[string]string {
 	return map[string]string{
 		"userAgent": "User-Agent for SEC EDGAR requests, with a contact email (e.g. pvdata/1.0 user@email.com):",
 		"rateLimit": "Maximum requests per second to SEC EDGAR (default and maximum 10):",
 	}
 }
 
-func (e *ExpenseRatios) Datasets() map[string]provider.Dataset {
+func (f *FundFees) Datasets() map[string]provider.Dataset {
 	return map[string]provider.Dataset{
-		"Expense Ratios": {
-			Name:        "Expense Ratios",
-			Description: "Net and gross expense ratios of mutual funds, ETFs and exchange-traded trusts, with history.",
-			DataTypes:   []*data.DataType{data.DataTypes[data.ExpenseRatioKey]},
+		"Fund Fees": {
+			Name:        "Fund Fees",
+			Description: "Net and gross expense ratios, sales loads and redemption fees of mutual funds, ETFs and exchange-traded trusts, with history.",
+			DataTypes:   []*data.DataType{data.DataTypes[data.FundFeeKey]},
 			DateRange: func() (time.Time, time.Time) {
 				return time.Date(2010, 10, 1, 0, 0, 0, 0, time.UTC), time.Now().UTC()
 			},
-			Fetch: fetchExpenseRatios,
+			Fetch: fetchFundFees,
 		},
 	}
 }
 
-func fetchExpenseRatios(ctx context.Context, sub *library.Subscription, out chan<- *data.Observation, exit chan<- data.RunSummary) {
+func fetchFundFees(ctx context.Context, sub *library.Subscription, out chan<- *data.Observation, exit chan<- data.RunSummary) {
 	logger := zerolog.Ctx(ctx)
 
 	summary := data.RunSummary{
@@ -106,7 +113,7 @@ func fetchExpenseRatios(ctx context.Context, sub *library.Subscription, out chan
 
 	userAgent := strings.TrimSpace(sub.Config["userAgent"])
 	if userAgent == "" {
-		logger.Error().Msg("expense ratios: userAgent config is required by SEC")
+		logger.Error().Msg("fund fees: userAgent config is required by SEC")
 
 		summary.Status = data.RunFailed
 
@@ -115,16 +122,16 @@ func fetchExpenseRatios(ctx context.Context, sub *library.Subscription, out chan
 
 	run, err := newFetchRun(ctx, sub, userAgent)
 	if err != nil {
-		logger.Error().Err(err).Msg("expense ratios: could not start run")
+		logger.Error().Err(err).Msg("fund fees: could not start run")
 
 		summary.Status = data.RunFailed
 
 		return
 	}
 
-	emit := func(ratio data.ExpenseRatio) {
+	run.emit = func(fee data.FundFee) {
 		out <- &data.Observation{
-			ExpenseRatio:     &ratio,
+			FundFee:          &fee,
 			ObservationDate:  time.Now(),
 			SubscriptionID:   sub.ID,
 			SubscriptionName: sub.Name,
@@ -133,14 +140,14 @@ func fetchExpenseRatios(ctx context.Context, sub *library.Subscription, out chan
 		summary.NumObservations++
 	}
 
-	if err := run.prospectusRatios(ctx, emit); err != nil {
-		logger.Error().Err(err).Msg("expense ratios: prospectus data sets failed")
+	if err := run.prospectusFundFees(ctx); err != nil {
+		logger.Error().Err(err).Msg("fund fees: prospectus data sets failed")
 
 		summary.Status = data.RunFailed
 	}
 
 	if ctx.Err() == nil {
-		run.trustRatios(ctx, emit)
+		run.trustFundFees(ctx)
 	}
 
 	run.logCoverage(logger)
@@ -151,16 +158,27 @@ type fetchRun struct {
 	sub       *library.Subscription
 	client    *resty.Client
 	fetchedAt time.Time
+	emit      func(data.FundFee)
 
-	funds     map[string]*data.Asset
-	classes   map[string]FundClass
-	issuers   map[string]int
-	since     time.Time
-	stored    map[string]bool
-	found     map[string]data.ExpenseRatioMethod
+	funds          map[string]*data.Asset
+	classes        map[string]FundClass
+	issuers        map[string]int
+	since          time.Time
+	storedFigis    map[string]bool
+	storedTrustAcc map[string]bool
+
+	found     map[string]string
 	rejected  int
 	fileCount int
 }
+
+// Coverage paths for the summary log.
+const (
+	pathProspectus = "Prospectus"
+	pathReported   = "Reported"
+	pathComputed   = "Computed"
+	pathUnitTrust  = "UnitTrust"
+)
 
 func newFetchRun(ctx context.Context, sub *library.Subscription, userAgent string) (*fetchRun, error) {
 	reqPerSec := maxRequestsPerSecond
@@ -172,7 +190,7 @@ func newFetchRun(ctx context.Context, sub *library.Subscription, userAgent strin
 		sub:       sub,
 		client:    newClient(userAgent, rate.NewLimiter(rate.Limit(reqPerSec), 1)),
 		fetchedAt: time.Now(),
-		found:     make(map[string]data.ExpenseRatioMethod),
+		found:     make(map[string]string),
 	}
 
 	if err := run.loadLibraryState(ctx); err != nil {
@@ -201,8 +219,9 @@ func newFetchRun(ctx context.Context, sub *library.Subscription, userAgent strin
 }
 
 // loadLibraryState reads the active funds, the latest prospectus filing
-// already stored, and which funds already have a ratio. --lookback overrides
-// the stored filing date, to reload history after funds are added.
+// already stored, which funds already have fees, and which trust prospectus
+// filings are already stored. --lookback overrides the stored filing date,
+// to reload history after funds are added.
 func (run *fetchRun) loadLibraryState(ctx context.Context) error {
 	conn, err := run.sub.Library.AcquireWithTimeout(ctx)
 	if err != nil {
@@ -217,43 +236,51 @@ func (run *fetchRun) loadLibraryState(ctx context.Context) error {
 
 	run.funds = filterFunds(ctx, ActiveFunds(assets))
 
-	table := run.sub.DataTablesMap[data.ExpenseRatioKey]
+	table := run.sub.DataTablesMap[data.FundFeeKey]
 
+	var latest *time.Time
 	if err := conn.QueryRow(ctx, fmt.Sprintf(
-		`SELECT coalesce(max(filed), '0001-01-01'::date) FROM %s WHERE method = $1`, table),
-		string(data.ExpenseRatioProspectus)).Scan(&run.since); err != nil {
+		`SELECT max(filed) FROM %s WHERE method = $1 AND class_id IS NOT NULL`, table),
+		string(data.FundFeeProspectus)).Scan(&latest); err != nil {
 		return fmt.Errorf("read latest stored filing: %w", err)
 	}
 
-	if run.since.Year() <= 1 {
-		run.since = time.Time{}
+	if latest != nil {
+		run.since = *latest
 	}
 
 	if lookback := provider.LookbackFromContext(ctx, 0); lookback > 0 {
 		run.since = time.Now().Add(-lookback)
 	}
 
-	run.stored, err = storedFigis(ctx, conn, table)
+	if run.storedFigis, err = distinctColumn(ctx, conn,
+		fmt.Sprintf(`SELECT DISTINCT composite_figi FROM %s`, table)); err != nil {
+		return err
+	}
+
+	run.storedTrustAcc, err = distinctColumn(ctx, conn,
+		fmt.Sprintf(`SELECT DISTINCT source_accession FROM %s WHERE method = '%s' AND class_id IS NULL`,
+			table, data.FundFeeProspectus))
 
 	return err
 }
 
-func storedFigis(ctx context.Context, conn *pgxpool.Conn, table string) (map[string]bool, error) {
-	rows, err := conn.Query(ctx, fmt.Sprintf(`SELECT DISTINCT composite_figi FROM %s`, table))
+func distinctColumn(ctx context.Context, conn *pgxpool.Conn, sql string) (map[string]bool, error) {
+	rows, err := conn.Query(ctx, sql)
 	if err != nil {
-		return nil, fmt.Errorf("read stored funds: %w", err)
+		return nil, fmt.Errorf("read stored fund fees: %w", err)
 	}
 	defer rows.Close()
 
 	out := make(map[string]bool)
 
 	for rows.Next() {
-		var figi string
-		if err := rows.Scan(&figi); err != nil {
+		var value string
+		if err := rows.Scan(&value); err != nil {
 			return nil, err
 		}
 
-		out[strings.TrimSpace(figi)] = true
+		out[strings.TrimSpace(value)] = true
 	}
 
 	return out, rows.Err()
@@ -277,9 +304,10 @@ func filterFunds(ctx context.Context, funds map[string]*data.Asset) map[string]*
 	return out
 }
 
-// prospectusRatios loads every bulk data set file that can hold filings made
-// since the latest one stored.
-func (run *fetchRun) prospectusRatios(ctx context.Context, emit func(data.ExpenseRatio)) error {
+// prospectusFundFees loads every bulk data set file that can hold filings
+// made since the latest one stored. Files load oldest first and the run
+// stops at the first failure, so the stored filing date never skips a file.
+func (run *fetchRun) prospectusFundFees(ctx context.Context) error {
 	logger := zerolog.Ctx(ctx)
 
 	page, err := run.get(ctx, DataSetsPageURL)
@@ -292,7 +320,7 @@ func (run *fetchRun) prospectusRatios(ctx context.Context, emit func(data.Expens
 	logger.Info().
 		Time("Since", run.since).
 		Int("Files", len(files)).
-		Msg("expense ratios: loading prospectus data sets")
+		Msg("fund fees: loading prospectus data sets")
 
 	for _, file := range files {
 		if ctx.Err() != nil {
@@ -304,20 +332,20 @@ func (run *fetchRun) prospectusRatios(ctx context.Context, emit func(data.Expens
 			return fmt.Errorf("data set %s: %w", file.Label, err)
 		}
 
-		ratios, implausible := ProspectusRatios(fees, run.classes, run.funds, run.fetchedAt)
+		fundFees, implausible := ProspectusFundFees(fees, run.classes, run.funds, run.fetchedAt)
 
 		for _, fee := range implausible {
 			logger.Warn().
 				Str("Ticker", run.classes[fee.ClassID].Ticker).
 				Str("ClassID", fee.ClassID).
 				Str("Accession", fee.Accession).
-				Float64("Net", fee.Net).
-				Msg("expense ratios: skipped implausible fee table value")
+				Float64("NetExpenseRatio", fee.Net).
+				Msg("fund fees: skipped implausible expense ratio")
 		}
 
-		for _, ratio := range ratios {
-			run.found[ratio.CompositeFigi] = ratio.Method
-			emit(ratio)
+		for _, fee := range fundFees {
+			run.found[fee.CompositeFigi] = pathProspectus
+			run.emit(fee)
 		}
 
 		run.rejected += len(implausible)
@@ -326,8 +354,8 @@ func (run *fetchRun) prospectusRatios(ctx context.Context, emit func(data.Expens
 		logger.Info().
 			Str("File", file.Label).
 			Int("FeeTables", len(fees)).
-			Int("Ratios", len(ratios)).
-			Msg("expense ratios: loaded data set")
+			Int("FundFees", len(fundFees)).
+			Msg("fund fees: loaded data set")
 	}
 
 	return nil
@@ -356,9 +384,11 @@ func (run *fetchRun) loadBulkFile(ctx context.Context, file BulkFile) ([]Prospec
 	return ParseBulkZip(path)
 }
 
-// trustRatios reads companyfacts for active ETFs that are not N-1A share
-// classes: grantor and commodity trusts such as GLD.
-func (run *fetchRun) trustRatios(ctx context.Context, emit func(data.ExpenseRatio)) {
+// trustFundFees covers active ETFs that are not N-1A share classes. Grantor
+// and commodity trusts such as GLD report a ratio in companyfacts; unit
+// investment trusts such as SPY have no companyfacts and state their fee
+// only in their prospectus.
+func (run *fetchRun) trustFundFees(ctx context.Context) {
 	logger := zerolog.Ctx(ctx)
 
 	classTickers := make(map[string]bool, len(run.classes))
@@ -384,53 +414,143 @@ func (run *fetchRun) trustRatios(ctx context.Context, emit func(data.ExpenseRati
 			continue
 		}
 
-		body, err := run.get(ctx, fmt.Sprintf("%sCIK%010d.json", CompanyFactsURL, cik))
-		if errors.Is(err, errNotFound) {
-			continue
-		}
+		trustLogger := logger.With().Str("Ticker", ticker).Int("CIK", cik).Logger()
 
+		found, err := run.companyFactsFees(ctx, asset, cik)
 		if err != nil {
-			logger.Warn().Err(err).Str("Ticker", ticker).Int("CIK", cik).Msg("expense ratios: companyfacts fetch failed")
+			trustLogger.Warn().Err(err).Msg("fund fees: companyfacts failed")
 			continue
 		}
 
-		facts, err := ParseCompanyFacts(body)
-		if err != nil {
-			logger.Warn().Err(err).Str("Ticker", ticker).Msg("expense ratios: companyfacts parse failed")
+		if found {
 			continue
 		}
 
-		for _, ratio := range TrustRatios(facts, asset.Ticker, asset.CompositeFigi, run.fetchedAt) {
-			if ratio.Net < 0 || ratio.Net >= maxPlausibleRatio {
-				run.rejected++
-
-				logger.Warn().Str("Ticker", ticker).Float64("Net", ratio.Net).
-					Str("Accession", ratio.SourceAccession).Msg("expense ratios: skipped implausible trust ratio")
-
-				continue
-			}
-
-			// Ratios come oldest first, so the latest one's method is kept.
-			run.found[ratio.CompositeFigi] = ratio.Method
-
-			emit(ratio)
+		if err := run.unitTrustFees(ctx, asset, cik); err != nil {
+			trustLogger.Warn().Err(err).Msg("fund fees: unit trust prospectus failed")
 		}
 	}
 }
 
-// logCoverage logs how many funds got a ratio by each path this run, and
-// which active funds have no ratio at all.
+// companyFactsFees emits a trust's ratios from companyfacts. It reports
+// whether the trust had any.
+func (run *fetchRun) companyFactsFees(ctx context.Context, asset *data.Asset, cik int) (bool, error) {
+	body, err := run.get(ctx, fmt.Sprintf("%sCIK%010d.json", CompanyFactsURL, cik))
+	if errors.Is(err, errNotFound) {
+		return false, nil
+	}
+
+	if err != nil {
+		return false, err
+	}
+
+	facts, err := ParseCompanyFacts(body)
+	if err != nil {
+		return false, err
+	}
+
+	fees := TrustFundFees(facts, asset.Ticker, asset.CompositeFigi, run.fetchedAt)
+
+	for _, fee := range fees {
+		if !plausibleRatio(fee.NetExpenseRatio) {
+			run.rejected++
+
+			zerolog.Ctx(ctx).Warn().Str("Ticker", asset.Ticker).Float64("NetExpenseRatio", fee.NetExpenseRatio).
+				Str("Accession", fee.SourceAccession).Msg("fund fees: skipped implausible trust ratio")
+
+			continue
+		}
+
+		// Fees come oldest first, so the latest one's path is kept.
+		if fee.Method == data.FundFeeComputed {
+			run.found[fee.CompositeFigi] = pathComputed
+		} else {
+			run.found[fee.CompositeFigi] = pathReported
+		}
+
+		run.emit(fee)
+	}
+
+	return len(fees) > 0, nil
+}
+
+// unitTrustFees reads a unit investment trust's 485BPOS prospectuses, newest
+// first, skipping those already stored. It stops at the first document
+// without a recognizable fee table: an ETF that is not a unit trust, or a
+// filing older than the layouts it reads.
+func (run *fetchRun) unitTrustFees(ctx context.Context, asset *data.Asset, cik int) error {
+	body, err := run.get(ctx, fmt.Sprintf("%sCIK%010d.json", SubmissionsURL, cik))
+	if errors.Is(err, errNotFound) {
+		return nil
+	}
+
+	if err != nil {
+		return err
+	}
+
+	filings, err := ParseProspectusFilings(body)
+	if err != nil {
+		return err
+	}
+
+	for _, filing := range filings {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+
+		if run.storedTrustAcc[filing.Accession] {
+			run.found[asset.CompositeFigi] = pathUnitTrust
+			continue
+		}
+
+		// Some filings before 2002 list a primary document EDGAR no longer
+		// serves; like a document with no fee table, it ends the walk.
+		document, err := run.get(ctx, filing.URL(SECHost, cik))
+		if errors.Is(err, errNotFound) {
+			return nil
+		}
+
+		if err != nil {
+			return err
+		}
+
+		fee, ok := ParseUITFeeTable(document)
+		if !ok || !plausibleRatio(fee.Net) {
+			return nil
+		}
+
+		run.found[asset.CompositeFigi] = pathUnitTrust
+
+		run.emit(data.FundFee{
+			Ticker:            asset.Ticker,
+			CompositeFigi:     asset.CompositeFigi,
+			EffectiveDate:     filing.Filed,
+			Filed:             filing.Filed,
+			NetExpenseRatio:   fee.Net,
+			GrossExpenseRatio: plausibleOrNil(fee.Gross),
+			Method:            data.FundFeeProspectus,
+			SourceForm:        "485BPOS",
+			SourceAccession:   filing.Accession,
+			FetchedAt:         run.fetchedAt,
+		})
+	}
+
+	return nil
+}
+
+// logCoverage logs how many funds got fees by each path this run, and which
+// active funds have none at all.
 func (run *fetchRun) logCoverage(logger *zerolog.Logger) {
-	byMethod := make(map[data.ExpenseRatioMethod]int)
-	for _, method := range run.found {
-		byMethod[method]++
+	byPath := make(map[string]int)
+	for _, path := range run.found {
+		byPath[path]++
 	}
 
 	missed := make(map[data.AssetType][]string)
 	missedCount := 0
 
 	for ticker, asset := range run.funds {
-		if run.stored[asset.CompositeFigi] {
+		if run.storedFigis[asset.CompositeFigi] {
 			continue
 		}
 
@@ -445,18 +565,21 @@ func (run *fetchRun) logCoverage(logger *zerolog.Logger) {
 	event := logger.Info().
 		Int("ActiveFunds", len(run.funds)).
 		Int("DataSetFiles", run.fileCount).
-		Int("Prospectus", byMethod[data.ExpenseRatioProspectus]).
-		Int("AnnualReport", byMethod[data.ExpenseRatioAnnualReport]).
-		Int("Computed", byMethod[data.ExpenseRatioComputed]).
+		Int(pathProspectus, byPath[pathProspectus]).
+		Int(pathReported, byPath[pathReported]).
+		Int(pathComputed, byPath[pathComputed]).
+		Int(pathUnitTrust, byPath[pathUnitTrust]).
 		Int("SkippedImplausible", run.rejected).
 		Int("Missed", missedCount)
 
 	for assetType, tickers := range missed {
 		sort.Strings(tickers)
-		event = event.Strs("Missed"+string(assetType), tickers)
+
+		event = event.Int("Missed"+string(assetType), len(tickers)).
+			Strs("Missed"+string(assetType)+"Sample", tickers[:min(len(tickers), maxMissedListed)])
 	}
 
-	event.Msg("expense ratios: coverage summary")
+	event.Msg("fund fees: coverage summary")
 }
 
 var errNotFound = errors.New("not found")
