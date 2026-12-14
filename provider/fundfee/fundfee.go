@@ -170,6 +170,7 @@ type fetchRun struct {
 
 	found       map[string]string
 	rejected    int
+	wrongFiler  int
 	fileCount   int
 	failedFiles []string
 }
@@ -512,6 +513,10 @@ func (run *fetchRun) companyFactsFees(ctx context.Context, asset *data.Asset, ci
 		return false, err
 	}
 
+	if !run.sameFiler(ctx, body, asset) {
+		return false, nil
+	}
+
 	facts, err := ParseCompanyFacts(body)
 	if err != nil {
 		return false, err
@@ -550,6 +555,22 @@ func (run *fetchRun) companyFactsFees(ctx context.Context, asset *data.Asset, ci
 	return len(fees) > 0, nil
 }
 
+// sameFiler reports whether an SEC document belongs to the asset's fund,
+// counting and logging the assets whose CIK points at another filer.
+func (run *fetchRun) sameFiler(ctx context.Context, body []byte, asset *data.Asset) bool {
+	filer := FilerName(body)
+	if SameFiler(filer, asset.Name) {
+		return true
+	}
+
+	run.wrongFiler++
+
+	zerolog.Ctx(ctx).Debug().Str("Ticker", asset.Ticker).Str("AssetName", asset.Name).Str("Filer", filer).
+		Str("CIK", asset.CIK).Msg("fund fees: CIK belongs to another filer; skipped")
+
+	return false
+}
+
 // unitTrustFees reads a unit investment trust's 485BPOS prospectuses, newest
 // first, skipping those already stored. It stops at the first document
 // without a recognizable fee table: an ETF that is not a unit trust, or a
@@ -562,6 +583,10 @@ func (run *fetchRun) unitTrustFees(ctx context.Context, asset *data.Asset, cik i
 
 	if err != nil {
 		return err
+	}
+
+	if !run.sameFiler(ctx, body, asset) {
+		return nil
 	}
 
 	filings, err := ParseProspectusFilings(body)
@@ -647,6 +672,7 @@ func (run *fetchRun) logCoverage(logger *zerolog.Logger) {
 		Int(pathUnitTrust, byPath[pathUnitTrust]).
 		Int(pathClosedEndFund, byPath[pathClosedEndFund]).
 		Int("SkippedImplausible", run.rejected).
+		Int("SkippedOtherFiler", run.wrongFiler).
 		Int("Missed", missedCount)
 
 	for assetType, tickers := range missed {
