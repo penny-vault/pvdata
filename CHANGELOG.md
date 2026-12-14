@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-13
+
+### Fixed
+
+- Fund Fees no longer stores another company's expenses as an ETF's expense ratio. When an ETF's ticker used to belong to a different company, its SEC identifier could still point at that company, and its annual report expenses were saved as the ETF's expense ratio (seen for MCVT and SCA). Fund Fees now reads a filer's SEC documents only when the filer's name matches the fund's name, and the coverage summary counts the funds skipped this way.
+
 ## [0.11.0] - 2026-12-13
 
 ### Added
@@ -297,7 +303,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `pvdata run` respects the `--lookback` flag for SEC imports.
 - SEC fundamentals accuracy improvements across many filer types.
 
-[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.11.1...HEAD
+[0.11.1]: https://github.com/penny-vault/pvdata/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/penny-vault/pvdata/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/penny-vault/pvdata/compare/v0.9.1...v0.10.0
 [0.9.1]: https://github.com/penny-vault/pvdata/compare/v0.9.0...v0.9.1
