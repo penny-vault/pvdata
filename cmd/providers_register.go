@@ -19,6 +19,7 @@ import (
 	_ "github.com/penny-vault/pvdata/provider/catalog"
 	_ "github.com/penny-vault/pvdata/provider/eodhd"
 	_ "github.com/penny-vault/pvdata/provider/fred"
+	_ "github.com/penny-vault/pvdata/provider/fundfee"
 	_ "github.com/penny-vault/pvdata/provider/ishares"
 	_ "github.com/penny-vault/pvdata/provider/legacy"
 	_ "github.com/penny-vault/pvdata/provider/massive"

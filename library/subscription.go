@@ -122,11 +122,20 @@ func (subscription *Subscription) Delete(ctx context.Context) error {
 			continue
 		}
 
-		log.Info().Str("TableName", tblName).Msg("delete table")
+		tables := []string{tblName}
 
-		_, err := tx.Exec(ctx, fmt.Sprintf("DROP TABLE IF EXISTS %s;", tblName))
-		if err != nil {
-			return err
+		if dt != nil {
+			for _, suffix := range dt.AuxiliaryTables {
+				tables = append(tables, tblName+suffix)
+			}
+		}
+
+		for _, table := range tables {
+			log.Info().Str("TableName", table).Msg("delete table")
+
+			if _, err := tx.Exec(ctx, fmt.Sprintf("DROP TABLE IF EXISTS %s;", table)); err != nil {
+				return err
+			}
 		}
 	}
 

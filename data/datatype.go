@@ -48,6 +48,7 @@ type Observation struct {
 	EodQuote          *Eod
 	Estimate          *Estimate
 	Fundamental       *Fundamental
+	FundFee           *FundFee
 	IndexChange       *IndexChange
 	IndexSnapshot     *IndexSnapshot
 	IntradayBar       *IntradayBar
@@ -102,6 +103,10 @@ type DataType struct {
 	// source (sources[0] is highest priority). The keys are column names
 	// referenced in NOT EXISTS anti-joins between legs.
 	DedupKeys []string
+
+	// AuxiliaryTables are suffixes of extra tables the Schema creates next
+	// to the data table (table + suffix). They are dropped with it.
+	AuxiliaryTables []string
 }
 
 const (
@@ -116,6 +121,8 @@ const (
 	EconomicIndicatorKey = "economic-indicator"
 	EODKey               = "eod"
 	EstimateKey          = "estimate"
+	FundFeeKey           = "fund-fee"
+	FundFeeFilesSuffix   = "_files"
 	FundamentalsKey      = "fundamental"
 	IndexSnapshotKey     = "index-snapshot"
 	IndexChangelogKey    = "index-changelog"
@@ -281,6 +288,51 @@ EXECUTE PROCEDURE adj_close_default();`,
 		},
 		Version:       1,
 		IsPartitioned: true,
+	},
+	FundFeeKey: {
+		Name:       FundFeeKey,
+		ViewName:   "fund_fees",
+		DateColumn: "effective_date",
+		DedupKeys:  []string{"composite_figi", "effective_date"},
+		// Values are fractions (0.0003 means 0.03%): expense ratios of
+		// average net assets, loads of the offering price, the redemption
+		// fee of the amount redeemed. A closed-end fund's expense ratio
+		// includes interest on borrowings, which interest_expense_ratio
+		// also states alone. filed is when the filing reached EDGAR.
+		Schema: `CREATE TABLE %[1]s (
+ticker              TEXT          NOT NULL,
+composite_figi      CHARACTER(12) NOT NULL,
+effective_date      DATE          NOT NULL,
+filed               DATE          NOT NULL,
+net_expense_ratio   NUMERIC       NOT NULL CHECK (net_expense_ratio >= 0),
+gross_expense_ratio NUMERIC       CHECK (gross_expense_ratio >= 0),
+interest_expense_ratio NUMERIC    CHECK (interest_expense_ratio >= 0),
+max_front_load      NUMERIC       CHECK (max_front_load >= 0),
+max_deferred_load   NUMERIC       CHECK (max_deferred_load >= 0),
+redemption_fee      NUMERIC       CHECK (redemption_fee >= 0),
+method              TEXT          NOT NULL,
+source_form         TEXT          NOT NULL,
+source_accession    TEXT          NOT NULL,
+series_id           TEXT,
+class_id            TEXT,
+fetched_at          TIMESTAMPTZ   NOT NULL,
+PRIMARY KEY (composite_figi, effective_date)
+);
+
+CREATE INDEX %[1]s_ticker_idx ON %[1]s(ticker, effective_date DESC);
+CREATE INDEX %[1]s_filed_idx ON %[1]s(filed);
+
+CREATE TABLE %[1]s_files (
+label      TEXT        PRIMARY KEY,
+period_end DATE        NOT NULL,
+loaded_at  TIMESTAMPTZ NOT NULL
+);`,
+		// _files records which SEC bulk data set files have loaded, so a
+		// file that fails is tried again on the next run.
+		AuxiliaryTables: []string{FundFeeFilesSuffix},
+		Migrations:      []string{},
+		Version:         0,
+		IsPartitioned:   false,
 	},
 	EstimateKey: {
 		Name:       EstimateKey,
