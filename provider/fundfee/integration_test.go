@@ -93,7 +93,7 @@ var _ = Describe("Integration", Ordered, func() {
 		Expect(got).To(HaveKeyWithValue("BND", 0.0003))
 	})
 
-	It("reads GLD's and IAU's ratios from companyfacts", func() {
+	It("reads GLD's and IAU's expense ratios from companyfacts", func() {
 		for ticker, cik := range map[string]int{"GLD": 1222333, "IAU": 1278680} {
 			body, err := run.get(ctx, fmt.Sprintf("%sCIK%010d.json", CompanyFactsURL, cik))
 			Expect(err).NotTo(HaveOccurred())

@@ -163,7 +163,7 @@ var _ = Describe("prospectus fee tables", func() {
 		Expect(list).To(BeEmpty())
 	})
 
-	It("rejects a net ratio that looks like a percentage tagged as a fraction", func() {
+	It("rejects a net expense ratio that looks like a percentage tagged as a fraction", func() {
 		bad := []fundfee.ProspectusFee{{ClassID: "C000007808", Net: 0.6965, EffectiveDate: day("2026-04-28")}}
 
 		list, rejected := fundfee.ProspectusFundFees(bad, classes, funds, time.Now())
@@ -171,7 +171,7 @@ var _ = Describe("prospectus fee tables", func() {
 		Expect(rejected).To(HaveLen(1))
 	})
 
-	It("drops an implausible gross ratio or load but keeps the row", func() {
+	It("drops an implausible gross expense ratio or load but keeps the row", func() {
 		fee := fundfee.ProspectusFee{
 			ClassID: "C000007808", Net: 0.0003, Gross: ptr(0.49), FrontLoad: ptr(5.25),
 			EffectiveDate: day("2026-04-28"),

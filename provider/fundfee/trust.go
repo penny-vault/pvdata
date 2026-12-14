@@ -26,11 +26,12 @@ import (
 )
 
 // Concepts read from a trust's companyfacts, most preferred first. Commodity
-// trusts have no incentive allocation, so before and after are one ratio.
+// trusts have no incentive allocation, so the expense ratio before and after
+// it is the same.
 // Total expenses come before sponsor fees: GLD's fiscal 2015 sponsor fee
 // was under half its total expenses, so the fee alone gave 0.20%, not 0.40%.
 var (
-	taggedRatioConcepts = []string{
+	taggedExpenseRatioConcepts = []string{
 		"InvestmentCompanyExpenseRatioAfterIncentiveAllocation",
 		"InvestmentCompanyExpenseRatioBeforeIncentiveAllocation",
 	}
@@ -49,7 +50,7 @@ type CompanyFact struct {
 // CompanyFacts maps a concept name to its facts, oldest filing first.
 type CompanyFacts map[string][]CompanyFact
 
-// ParseCompanyFacts reads the concepts trust ratios need from a companyfacts
+// ParseCompanyFacts reads the concepts a trust's expense ratio needs from a companyfacts
 // JSON document.
 func ParseCompanyFacts(body []byte) (CompanyFacts, error) {
 	if !gjson.ValidBytes(body) {
@@ -58,7 +59,7 @@ func ParseCompanyFacts(body []byte) (CompanyFacts, error) {
 
 	wanted := make(map[string]bool)
 
-	for _, list := range [][]string{taggedRatioConcepts, expenseConcepts, netAssetConcepts} {
+	for _, list := range [][]string{taggedExpenseRatioConcepts, expenseConcepts, netAssetConcepts} {
 		for _, concept := range list {
 			wanted[concept] = true
 		}
@@ -120,10 +121,10 @@ const (
 )
 
 // TrustFundFees derives a trust's expense ratios from its 10-K and 10-Q
-// facts: one per fiscal year, from the tagged ratio when present and
+// facts: one per fiscal year, from the tagged expense ratio when present and
 // otherwise total expenses over average net assets, plus the latest 10-Q
-// year-to-date ratio for a fiscal year with no 10-K yet. Each ratio's
-// effective date is the start of its fiscal year.
+// year-to-date expense ratio for a fiscal year with no 10-K yet. Each expense
+// ratio's effective date is the start of its fiscal year.
 func TrustFundFees(facts CompanyFacts, ticker, compositeFigi string, fetchedAt time.Time) []data.FundFee {
 	byStart := make(map[time.Time]data.FundFee)
 
@@ -145,7 +146,7 @@ func TrustFundFees(facts CompanyFacts, ticker, compositeFigi string, fetchedAt t
 		}
 	}
 
-	for _, concept := range taggedRatioConcepts {
+	for _, concept := range taggedExpenseRatioConcepts {
 		for _, fact := range latestPerPeriod(facts[concept]) {
 			if fact.Form == "10-K" && isFullYear(fact) {
 				add(fact, fact.Value, data.FundFeeReported)
@@ -168,18 +169,18 @@ func TrustFundFees(facts CompanyFacts, ticker, compositeFigi string, fetchedAt t
 		}
 	}
 
-	// A 10-Q ratio is used only when it runs from the start of the fiscal
+	// A 10-Q expense ratio is used only when it runs from the start of the fiscal
 	// year after the last 10-K; a quarter-only period would otherwise leave
 	// a stray row that the next 10-K never replaces.
 	lastYearEnd := lastFiscalYearEnd(facts)
-	if quarterly, ok := latestQuarterlyRatio(facts); ok && !lastYearEnd.IsZero() &&
+	if quarterly, ok := latestQuarterlyExpenseRatio(facts); ok && !lastYearEnd.IsZero() &&
 		quarterly.Start.Equal(lastYearEnd.AddDate(0, 0, 1)) {
 		add(quarterly, quarterly.Value, data.FundFeeReported)
 	}
 
 	out := make([]data.FundFee, 0, len(byStart))
-	for _, ratio := range byStart {
-		out = append(out, ratio)
+	for _, fee := range byStart {
+		out = append(out, fee)
 	}
 
 	sort.Slice(out, func(i, j int) bool { return out[i].EffectiveDate.Before(out[j].EffectiveDate) })
@@ -187,10 +188,10 @@ func TrustFundFees(facts CompanyFacts, ticker, compositeFigi string, fetchedAt t
 	return out
 }
 
-// latestQuarterlyRatio returns the tagged 10-Q ratio with the latest period
+// latestQuarterlyExpenseRatio returns the tagged 10-Q expense ratio with the latest period
 // end, taking the longest year-to-date period at that end.
-func latestQuarterlyRatio(facts CompanyFacts) (CompanyFact, bool) {
-	for _, concept := range taggedRatioConcepts {
+func latestQuarterlyExpenseRatio(facts CompanyFacts) (CompanyFact, bool) {
+	for _, concept := range taggedExpenseRatioConcepts {
 		var (
 			best  CompanyFact
 			found bool

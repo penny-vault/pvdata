@@ -102,13 +102,14 @@ func bulkPeriodEnd(label string) (time.Time, bool) {
 	return time.Time{}, false
 }
 
-// FilesSince returns the files that can hold filings made on or after since.
-// A zero since returns every file.
-func FilesSince(files []BulkFile, since time.Time) []BulkFile {
+// FilesToLoad returns the files with no stored rows, so a file that failed
+// on an earlier run is tried again, plus every file that can hold filings
+// made on or after since.
+func FilesToLoad(files []BulkFile, loaded map[string]bool, since time.Time) []BulkFile {
 	var out []BulkFile
 
 	for _, file := range files {
-		if since.IsZero() || !file.PeriodEnd.Before(since) {
+		if !loaded[file.Label] || (!since.IsZero() && !file.PeriodEnd.Before(since)) {
 			out = append(out, file)
 		}
 	}
@@ -198,8 +199,8 @@ type submission struct {
 }
 
 // ParseBulk joins the submission table and the number table of a data set
-// into one fee table per share class and filing. Net is the net-of-waiver
-// ratio when tagged, otherwise the total; Gross is the total.
+// into one fee table per share class and filing. Net is the net expense
+// ratio after waivers when tagged, otherwise the total; Gross is the total.
 func ParseBulk(sub, num io.Reader) ([]ProspectusFee, error) {
 	submissions, err := parseSubmissions(sub)
 	if err != nil {

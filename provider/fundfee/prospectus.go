@@ -21,10 +21,10 @@ import (
 	"github.com/penny-vault/pvdata/data"
 )
 
-// maxPlausibleRatio rejects fee values that are almost certainly a
+// maxPlausibleFraction rejects fee values that are almost certainly a
 // percentage tagged as a fraction (0.6965 for 0.6965%). About 1% of fee rows
 // in the bulk data sets look like this. No expense ratio or load is 25%.
-const maxPlausibleRatio = 0.25
+const maxPlausibleFraction = 0.25
 
 // ProspectusFundFees maps fee tables to pvdata funds through the share class
 // ticker. When several filings give fees for the same fund and effective
@@ -54,7 +54,7 @@ func ProspectusFundFees(fees []ProspectusFee, classes map[string]FundClass, fund
 			continue
 		}
 
-		if !plausibleRatio(fee.Net) {
+		if !plausibleFraction(fee.Net) {
 			implausible = append(implausible, fee)
 			continue
 		}
@@ -97,14 +97,14 @@ func ProspectusFundFees(fees []ProspectusFee, classes map[string]FundClass, fund
 	return out, implausible
 }
 
-func plausibleRatio(ratio float64) bool {
-	return ratio >= 0 && ratio < maxPlausibleRatio
+func plausibleFraction(value float64) bool {
+	return value >= 0 && value < maxPlausibleFraction
 }
 
 // plausibleOrNil drops an implausible optional value; the row keeps its
 // net expense ratio.
 func plausibleOrNil(value *float64) *float64 {
-	if value == nil || !plausibleRatio(*value) {
+	if value == nil || !plausibleFraction(*value) {
 		return nil
 	}
 

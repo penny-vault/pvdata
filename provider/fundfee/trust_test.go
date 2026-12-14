@@ -50,7 +50,7 @@ func trustFees(file, ticker string) map[string]data.FundFee {
 }
 
 var _ = Describe("trust fund fees", func() {
-	It("reads GLD's tagged 10-K ratio of 0.40% for the fiscal year starting 2025-10-01", func() {
+	It("reads GLD's tagged 10-K expense ratio of 0.40% for the fiscal year starting 2025-10-01", func() {
 		fees := trustFees("testdata/companyfacts_gld.json", "GLD")
 
 		Expect(fees).To(HaveKey("2025-10-01"))
@@ -80,7 +80,7 @@ var _ = Describe("trust fund fees", func() {
 		Expect(computed).To(BeNumerically(">", 0))
 	})
 
-	It("uses the latest 10-Q ratio when a trust tags it only in quarterly reports", func() {
+	It("uses the latest 10-Q expense ratio when a trust tags it only in quarterly reports", func() {
 		fees := trustFees("testdata/companyfacts_iau.json", "IAU")
 
 		Expect(fees).To(HaveKey("2026-01-01"))
@@ -89,7 +89,7 @@ var _ = Describe("trust fund fees", func() {
 		Expect(fees["2026-01-01"].Method).To(Equal(data.FundFeeReported))
 	})
 
-	It("ignores a 10-Q ratio that does not start at the fiscal year", func() {
+	It("ignores a 10-Q expense ratio that does not start at the fiscal year", func() {
 		facts := readFacts("testdata/companyfacts_iau.json")
 
 		concept := "InvestmentCompanyExpenseRatioBeforeIncentiveAllocation"
@@ -111,7 +111,7 @@ var _ = Describe("trust fund fees", func() {
 		Expect(fees).NotTo(HaveKey("2026-01-01"))
 	})
 
-	It("computes USO's ratio from its total expenses and partners' capital", func() {
+	It("computes USO's expense ratio from its total expenses and partners' capital", func() {
 		fees := trustFees("testdata/companyfacts_uso.json", "USO")
 
 		// FY2025 total expenses of $8,456,095 over the average of partners'

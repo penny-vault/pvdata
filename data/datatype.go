@@ -103,6 +103,10 @@ type DataType struct {
 	// source (sources[0] is highest priority). The keys are column names
 	// referenced in NOT EXISTS anti-joins between legs.
 	DedupKeys []string
+
+	// AuxiliaryTables are suffixes of extra tables the Schema creates next
+	// to the data table (table + suffix). They are dropped with it.
+	AuxiliaryTables []string
 }
 
 const (
@@ -118,6 +122,7 @@ const (
 	EODKey               = "eod"
 	EstimateKey          = "estimate"
 	FundFeeKey           = "fund-fee"
+	FundFeeFilesSuffix   = "_files"
 	FundamentalsKey      = "fundamental"
 	IndexSnapshotKey     = "index-snapshot"
 	IndexChangelogKey    = "index-changelog"
@@ -312,10 +317,19 @@ PRIMARY KEY (composite_figi, effective_date)
 );
 
 CREATE INDEX %[1]s_ticker_idx ON %[1]s(ticker, effective_date DESC);
-CREATE INDEX %[1]s_filed_idx ON %[1]s(filed);`,
-		Migrations:    []string{},
-		Version:       0,
-		IsPartitioned: false,
+CREATE INDEX %[1]s_filed_idx ON %[1]s(filed);
+
+CREATE TABLE %[1]s_files (
+label      TEXT        PRIMARY KEY,
+period_end DATE        NOT NULL,
+loaded_at  TIMESTAMPTZ NOT NULL
+);`,
+		// _files records which SEC bulk data set files have loaded, so a
+		// file that fails is tried again on the next run.
+		AuxiliaryTables: []string{FundFeeFilesSuffix},
+		Migrations:      []string{},
+		Version:         0,
+		IsPartitioned:   false,
 	},
 	EstimateKey: {
 		Name:       EstimateKey,

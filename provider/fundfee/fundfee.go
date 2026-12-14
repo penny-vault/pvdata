@@ -15,8 +15,8 @@
 
 // Package fundfee collects fund expense ratios and loads from SEC EDGAR:
 // N-1A prospectus fee tables from SEC's bulk risk/return summary data sets,
-// grantor and commodity trust ratios from 10-K and 10-Q XBRL, and unit
-// investment trust ratios from their prospectus documents.
+// grantor and commodity trust expense ratios from 10-K and 10-Q XBRL, and
+// unit investment trust expense ratios from their prospectus documents.
 package fundfee
 
 import (
@@ -164,12 +164,14 @@ type fetchRun struct {
 	classes        map[string]FundClass
 	issuers        map[string]int
 	since          time.Time
+	loadedFiles    map[string]bool
 	storedFigis    map[string]bool
 	storedTrustAcc map[string]bool
 
-	found     map[string]string
-	rejected  int
-	fileCount int
+	found       map[string]string
+	rejected    int
+	fileCount   int
+	failedFiles []string
 }
 
 // Coverage paths for the summary log.
@@ -218,10 +220,9 @@ func newFetchRun(ctx context.Context, sub *library.Subscription, userAgent strin
 	return run, nil
 }
 
-// loadLibraryState reads the active funds, the latest prospectus filing
-// already stored, which funds already have fees, and which trust prospectus
-// filings are already stored. --lookback overrides the stored filing date,
-// to reload history after funds are added.
+// loadLibraryState reads the active funds, which data set files have
+// loaded, which funds already have fees, and which unit investment trust
+// prospectus filings are already stored.
 func (run *fetchRun) loadLibraryState(ctx context.Context) error {
 	conn, err := run.sub.Library.AcquireWithTimeout(ctx)
 	if err != nil {
@@ -238,19 +239,8 @@ func (run *fetchRun) loadLibraryState(ctx context.Context) error {
 
 	table := run.sub.DataTablesMap[data.FundFeeKey]
 
-	var latest *time.Time
-	if err := conn.QueryRow(ctx, fmt.Sprintf(
-		`SELECT max(filed) FROM %s WHERE method = $1 AND class_id IS NOT NULL`, table),
-		string(data.FundFeeProspectus)).Scan(&latest); err != nil {
-		return fmt.Errorf("read latest stored filing: %w", err)
-	}
-
-	if latest != nil {
-		run.since = *latest
-	}
-
-	if lookback := provider.LookbackFromContext(ctx, 0); lookback > 0 {
-		run.since = time.Now().Add(-lookback)
+	if err := run.loadFileRecord(ctx, conn); err != nil {
+		return err
 	}
 
 	if run.storedFigis, err = distinctColumn(ctx, conn,
@@ -263,6 +253,70 @@ func (run *fetchRun) loadLibraryState(ctx context.Context) error {
 			table, data.FundFeeProspectus))
 
 	return err
+}
+
+// loadFileRecord reads which data set files have loaded. The newest loaded
+// file is loaded again each run in case SEC reissues it; --lookback reloads
+// every file covering the lookback window, to fill history after funds are
+// added.
+func (run *fetchRun) loadFileRecord(ctx context.Context, conn *pgxpool.Conn) error {
+	rows, err := conn.Query(ctx, fmt.Sprintf(`SELECT label, period_end FROM %s`, run.filesTable()))
+	if err != nil {
+		return fmt.Errorf("read loaded data set files: %w", err)
+	}
+	defer rows.Close()
+
+	run.loadedFiles = make(map[string]bool)
+
+	for rows.Next() {
+		var (
+			label     string
+			periodEnd time.Time
+		)
+
+		if err := rows.Scan(&label, &periodEnd); err != nil {
+			return err
+		}
+
+		run.loadedFiles[label] = true
+
+		if periodEnd.After(run.since) {
+			run.since = periodEnd
+		}
+	}
+
+	if lookback := provider.LookbackFromContext(ctx, 0); lookback > 0 {
+		run.since = time.Now().Add(-lookback)
+	}
+
+	return rows.Err()
+}
+
+// recordFileLoaded notes that a data set file loaded. Runs limited by
+// --ticker or --figi load only some funds, so they record nothing.
+func (run *fetchRun) recordFileLoaded(ctx context.Context, file BulkFile) error {
+	if ticker, figi := provider.SecurityFilterFromContext(ctx); ticker != "" || figi != "" {
+		return nil
+	}
+
+	conn, err := run.sub.Library.AcquireWithTimeout(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Release()
+
+	_, err = conn.Exec(ctx, fmt.Sprintf(`INSERT INTO %s (label, period_end, loaded_at) VALUES ($1, $2, $3)
+		ON CONFLICT (label) DO UPDATE SET period_end = EXCLUDED.period_end, loaded_at = EXCLUDED.loaded_at`,
+		run.filesTable()), file.Label, file.PeriodEnd, time.Now())
+	if err != nil {
+		return fmt.Errorf("record data set file %s: %w", file.Label, err)
+	}
+
+	return nil
+}
+
+func (run *fetchRun) filesTable() string {
+	return run.sub.DataTablesMap[data.FundFeeKey] + data.FundFeeFilesSuffix
 }
 
 func distinctColumn(ctx context.Context, conn *pgxpool.Conn, sql string) (map[string]bool, error) {
@@ -304,9 +358,9 @@ func filterFunds(ctx context.Context, funds map[string]*data.Asset) map[string]*
 	return out
 }
 
-// prospectusFundFees loads every bulk data set file that can hold filings
-// made since the latest one stored. Files load oldest first and the run
-// stops at the first failure, so the stored filing date never skips a file.
+// prospectusFundFees loads every bulk data set file not yet loaded, oldest
+// first. A file that fails is logged and skipped; it has no record, so the
+// next run tries it again. It returns an error when any file failed.
 func (run *fetchRun) prospectusFundFees(ctx context.Context) error {
 	logger := zerolog.Ctx(ctx)
 
@@ -315,10 +369,10 @@ func (run *fetchRun) prospectusFundFees(ctx context.Context) error {
 		return err
 	}
 
-	files := FilesSince(ParseBulkFileList(page, SECHost), run.since)
+	files := FilesToLoad(ParseBulkFileList(page, SECHost), run.loadedFiles, run.since)
 
 	logger.Info().
-		Time("Since", run.since).
+		Int("Loaded", len(run.loadedFiles)).
 		Int("Files", len(files)).
 		Msg("fund fees: loading prospectus data sets")
 
@@ -329,7 +383,11 @@ func (run *fetchRun) prospectusFundFees(ctx context.Context) error {
 
 		fees, err := run.loadBulkFile(ctx, file)
 		if err != nil {
-			return fmt.Errorf("data set %s: %w", file.Label, err)
+			logger.Error().Err(err).Str("File", file.Label).Msg("fund fees: data set file failed; will retry next run")
+
+			run.failedFiles = append(run.failedFiles, file.Label)
+
+			continue
 		}
 
 		fundFees, implausible := ProspectusFundFees(fees, run.classes, run.funds, run.fetchedAt)
@@ -356,6 +414,14 @@ func (run *fetchRun) prospectusFundFees(ctx context.Context) error {
 			Int("FeeTables", len(fees)).
 			Int("FundFees", len(fundFees)).
 			Msg("fund fees: loaded data set")
+
+		if err := run.recordFileLoaded(ctx, file); err != nil {
+			logger.Error().Err(err).Str("File", file.Label).Msg("fund fees: could not record data set file; it will load again next run")
+		}
+	}
+
+	if len(run.failedFiles) > 0 {
+		return fmt.Errorf("%d data set files failed: %s", len(run.failedFiles), strings.Join(run.failedFiles, ", "))
 	}
 
 	return nil
@@ -385,7 +451,7 @@ func (run *fetchRun) loadBulkFile(ctx context.Context, file BulkFile) ([]Prospec
 }
 
 // trustFundFees covers active ETFs that are not N-1A share classes. Grantor
-// and commodity trusts such as GLD report a ratio in companyfacts; unit
+// and commodity trusts such as GLD report an expense ratio in companyfacts; unit
 // investment trusts such as SPY have no companyfacts and state their fee
 // only in their prospectus.
 func (run *fetchRun) trustFundFees(ctx context.Context) {
@@ -432,7 +498,7 @@ func (run *fetchRun) trustFundFees(ctx context.Context) {
 	}
 }
 
-// companyFactsFees emits a trust's ratios from companyfacts. It reports
+// companyFactsFees emits a trust's expense ratios from companyfacts. It reports
 // whether the trust had any.
 func (run *fetchRun) companyFactsFees(ctx context.Context, asset *data.Asset, cik int) (bool, error) {
 	body, err := run.get(ctx, fmt.Sprintf("%sCIK%010d.json", CompanyFactsURL, cik))
@@ -452,11 +518,11 @@ func (run *fetchRun) companyFactsFees(ctx context.Context, asset *data.Asset, ci
 	fees := TrustFundFees(facts, asset.Ticker, asset.CompositeFigi, run.fetchedAt)
 
 	for _, fee := range fees {
-		if !plausibleRatio(fee.NetExpenseRatio) {
+		if !plausibleFraction(fee.NetExpenseRatio) {
 			run.rejected++
 
 			zerolog.Ctx(ctx).Warn().Str("Ticker", asset.Ticker).Float64("NetExpenseRatio", fee.NetExpenseRatio).
-				Str("Accession", fee.SourceAccession).Msg("fund fees: skipped implausible trust ratio")
+				Str("Accession", fee.SourceAccession).Msg("fund fees: skipped implausible expense ratio from companyfacts")
 
 			continue
 		}
@@ -515,7 +581,7 @@ func (run *fetchRun) unitTrustFees(ctx context.Context, asset *data.Asset, cik i
 		}
 
 		fee, ok := ParseUITFeeTable(document)
-		if !ok || !plausibleRatio(fee.Net) {
+		if !ok || !plausibleFraction(fee.Net) {
 			return nil
 		}
 

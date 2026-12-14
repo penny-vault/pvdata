@@ -55,19 +55,48 @@ var _ = Describe("bulk data set file list", func() {
 		Expect(ends).To(HaveKeyWithValue("2026-10", "2026-10-31"))
 	})
 
-	It("selects only files that can hold filings since a date", func() {
-		since := fundfee.FilesSince(files, day("2026-09-15"))
-
-		labels := make([]string, 0, len(since))
-		for _, file := range since {
-			labels = append(labels, file.Label)
+	labels := func(list []fundfee.BulkFile) []string {
+		out := make([]string, 0, len(list))
+		for _, file := range list {
+			out = append(out, file.Label)
 		}
 
-		Expect(labels).To(Equal([]string{"2026q3", "2026-10", "2026-11"}))
-	})
+		return out
+	}
+
+	loadedThrough := func(label string) map[string]bool {
+		loaded := make(map[string]bool)
+		for _, file := range files {
+			loaded[file.Label] = true
+			if file.Label == label {
+				break
+			}
+		}
+
+		return loaded
+	}
 
 	It("selects every file on the first run", func() {
-		Expect(fundfee.FilesSince(files, time.Time{})).To(HaveLen(len(files)))
+		Expect(fundfee.FilesToLoad(files, map[string]bool{}, time.Time{})).To(HaveLen(len(files)))
+	})
+
+	It("selects files not yet loaded and reloads the newest loaded one", func() {
+		loaded := loadedThrough("2026-10")
+
+		Expect(labels(fundfee.FilesToLoad(files, loaded, day("2026-10-31")))).To(Equal([]string{"2026-10", "2026-11"}))
+	})
+
+	It("retries an earlier file that failed while later files loaded", func() {
+		loaded := loadedThrough("2026-10")
+		delete(loaded, "2026q2")
+
+		Expect(labels(fundfee.FilesToLoad(files, loaded, day("2026-10-31")))).To(Equal([]string{"2026q2", "2026-10", "2026-11"}))
+	})
+
+	It("reloads every file covering a lookback window", func() {
+		loaded := loadedThrough("2026-11")
+
+		Expect(labels(fundfee.FilesToLoad(files, loaded, day("2026-09-15")))).To(Equal([]string{"2026q3", "2026-10", "2026-11"}))
 	})
 
 	It("ignores links whose labels are not a year, quarter or month", func() {
