@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-13
+
+### Added
+
+- A new Fund Fees subscription collects fund fees from SEC EDGAR: net and gross expense ratio, maximum front and deferred loads, and redemption fee, along with the date each fee took effect, when it was filed, and the SEC filing it came from. History is kept, so you can see how a fund's fees changed over time.
+- Mutual funds and ETFs get fees from their prospectus fee tables. Gold, silver, and oil trusts such as GLD, IAU, SLV, and USO get an expense ratio computed from their annual and quarterly reports. SPY, DIA, and MDY get their history from each prospectus they filed, back to 2005 for SPY. Closed-end funds that tag their fee tables are covered from 2026 on, including interest expense on borrowings as its own column. ETNs are not covered.
+- After each run, the log shows how many funds were covered by each source and lists a sample of the tickers that were missed.
+- Create the `fund_fees` view with `pvdata publish` after the first run. Expense ratios computed for trusts are dated at the start of the fiscal year but filed months later, so point-in-time queries should filter on the `filed` column.
+
 ## [0.10.0] - 2026-12-06
 
 ### Changed
@@ -288,7 +297,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `pvdata run` respects the `--lookback` flag for SEC imports.
 - SEC fundamentals accuracy improvements across many filer types.
 
-[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/penny-vault/pvdata/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/penny-vault/pvdata/compare/v0.9.1...v0.10.0
 [0.9.1]: https://github.com/penny-vault/pvdata/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/penny-vault/pvdata/compare/v0.8.2...v0.9.0
