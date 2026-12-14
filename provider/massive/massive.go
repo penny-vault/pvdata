@@ -405,7 +405,7 @@ func downloadMassiveAssets(ctx context.Context, subscription *library.Subscripti
 	// inactive.
 	var todayUniverse []*data.Asset
 
-	for _, assetType := range []string{"CS", "ADRC", "ETF"} {
+	for _, assetType := range massiveStockTypes {
 		tmpAssets, err := api.assets(ctx, assetType, time.Time{})
 		if err != nil {
 			logger.Error().Err(err).Str("AssetType", assetType).Msg("error getting ticker information")
@@ -452,7 +452,7 @@ func downloadMassiveAssets(ctx context.Context, subscription *library.Subscripti
 
 	historicalMap := map[string]*data.Asset{}
 
-	if err := api.walkHistoricalAssets(ctx, startMidnight, todayMidnight, []string{"CS", "ADRC", "ETF"}, historicalMap); err != nil {
+	if err := api.walkHistoricalAssets(ctx, startMidnight, todayMidnight, massiveStockTypes, historicalMap); err != nil {
 		logger.Error().Err(err).Msg("error getting historical ticker information")
 
 		runSummary.Status = data.RunFailed
@@ -1355,7 +1355,7 @@ func (api *massiveAssetFetcher) assets(ctx context.Context, assetType string, as
 				CompositeFigi:   ticker.CompositeFIGI,
 				ShareClassFigi:  ticker.ShareClassFIGI,
 				PrimaryExchange: massiveExchangeMap[ticker.PrimaryExchange],
-				AssetType:       data.AssetType(ticker.Type),
+				AssetType:       massiveAssetType(ticker.Type),
 				LastUpdated:     lastUpdated,
 				CIK:             ticker.CIK,
 			}
@@ -1697,7 +1697,7 @@ func (api *massiveAssetFetcher) delistedAssets(ctx context.Context, assets []*da
 
 	deactivated := make(map[string]*data.Asset, len(inactiveMap))
 
-	for _, assetType := range []string{"CS", "ADRC", "ETF"} {
+	for _, assetType := range massiveStockTypes {
 		// query massive for inactive assets
 		var respContent massiveResponse
 
@@ -2065,7 +2065,7 @@ func (api *massiveAssetFetcher) assetDetail(ctx context.Context, asset *data.Ass
 		Description:          massiveAsset.Description,
 		Active:               massiveAsset.Active,
 		PrimaryExchange:      massiveExchangeMap[massiveAsset.PrimaryExchange],
-		AssetType:            data.AssetType(massiveAsset.Type),
+		AssetType:            massiveAssetType(massiveAsset.Type),
 		HeadquartersLocation: location,
 		CIK:                  cik,
 		OrganizationPermID:   asset.OrganizationPermID,
@@ -2164,6 +2164,21 @@ func (api *massiveAssetFetcher) applyWalkDerivedDates(asset *data.Asset) {
 
 func massiveTicker2PvTicker(ticker string) string {
 	return strings.ReplaceAll(ticker, ".", "/")
+}
+
+// massiveStockTypes are the Massive ticker types the Stock Tickers
+// dataset reads. ETV (exchange traded vehicles such as GLD, SLV and USO)
+// and ETS (single-security ETFs) are stored as ETF.
+var massiveStockTypes = []string{"CS", "ADRC", "ETF", "ETV", "ETS"}
+
+// massiveAssetType maps a Massive ticker type to pvdata's asset type.
+func massiveAssetType(massiveType string) data.AssetType {
+	switch massiveType {
+	case "ETV", "ETS":
+		return data.ETF
+	}
+
+	return data.AssetType(massiveType)
 }
 
 const maxIconLogoFetchesPerRun = 100
