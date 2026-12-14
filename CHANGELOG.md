@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.11.2] - 2026-12-14
+
+### Fixed
+
+- Commodity, currency, and crypto trusts such as GLD, IAU, SLV, and USO, and single-stock ETFs, no longer get marked inactive. Massive lists these as exchange traded vehicles and single-security ETFs, which the Massive Stock Tickers subscription did not read, so they dropped out of the active list after 14 days. They are now read and stored as ETFs.
+
 ## [0.11.1] - 2026-12-13
 
 ### Fixed
@@ -303,7 +309,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `pvdata run` respects the `--lookback` flag for SEC imports.
 - SEC fundamentals accuracy improvements across many filer types.
 
-[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.11.1...HEAD
+[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.11.2...HEAD
+[0.11.2]: https://github.com/penny-vault/pvdata/compare/v0.11.1...v0.11.2
 [0.11.1]: https://github.com/penny-vault/pvdata/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/penny-vault/pvdata/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/penny-vault/pvdata/compare/v0.9.1...v0.10.0
