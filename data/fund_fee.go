@@ -27,7 +27,8 @@ import (
 type FundFeeMethod string
 
 const (
-	// FundFeeProspectus is the fee table of a prospectus.
+	// FundFeeProspectus is the fee table of a prospectus, or of a closed-end
+	// fund's annual report.
 	FundFeeProspectus FundFeeMethod = "prospectus"
 	// FundFeeReported is an expense ratio tagged in a 10-K or 10-Q.
 	FundFeeReported FundFeeMethod = "reported"
@@ -45,15 +46,18 @@ type FundFee struct {
 	Filed             time.Time
 	NetExpenseRatio   float64
 	GrossExpenseRatio *float64
-	MaxFrontLoad      *float64
-	MaxDeferredLoad   *float64
-	RedemptionFee     *float64
-	Method            FundFeeMethod
-	SourceForm        string
-	SourceAccession   string
-	SeriesID          string
-	ClassID           string
-	FetchedAt         time.Time
+	// InterestExpenseRatio is the part of a closed-end fund's expense ratio
+	// that is interest on borrowings.
+	InterestExpenseRatio *float64
+	MaxFrontLoad         *float64
+	MaxDeferredLoad      *float64
+	RedemptionFee        *float64
+	Method               FundFeeMethod
+	SourceForm           string
+	SourceAccession      string
+	SeriesID             string
+	ClassID              string
+	FetchedAt            time.Time
 }
 
 func (fee *FundFee) MarshalZerologObject(e *zerolog.Event) {
@@ -79,6 +83,7 @@ func (fee *FundFee) SaveDB(ctx context.Context, tbl string, dbConn *pgxpool.Conn
 		"filed",
 		"net_expense_ratio",
 		"gross_expense_ratio",
+		"interest_expense_ratio",
 		"max_front_load",
 		"max_deferred_load",
 		"redemption_fee",
@@ -89,12 +94,13 @@ func (fee *FundFee) SaveDB(ctx context.Context, tbl string, dbConn *pgxpool.Conn
 		"class_id",
 		"fetched_at"
 	) VALUES (
-		$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NULLIF($13, ''), NULLIF($14, ''), $15
+		$1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NULLIF($14, ''), NULLIF($15, ''), $16
 	) ON CONFLICT ON CONSTRAINT %[1]s_pkey DO UPDATE SET
 		ticker = EXCLUDED.ticker,
 		filed = EXCLUDED.filed,
 		net_expense_ratio = EXCLUDED.net_expense_ratio,
 		gross_expense_ratio = EXCLUDED.gross_expense_ratio,
+		interest_expense_ratio = EXCLUDED.interest_expense_ratio,
 		max_front_load = EXCLUDED.max_front_load,
 		max_deferred_load = EXCLUDED.max_deferred_load,
 		redemption_fee = EXCLUDED.redemption_fee,
@@ -107,7 +113,7 @@ func (fee *FundFee) SaveDB(ctx context.Context, tbl string, dbConn *pgxpool.Conn
 	WHERE EXCLUDED.filed >= %[1]s.filed`, tbl)
 
 	_, err := dbConn.Exec(ctx, sql, fee.Ticker, fee.CompositeFigi, fee.EffectiveDate, fee.Filed,
-		fee.NetExpenseRatio, fee.GrossExpenseRatio, fee.MaxFrontLoad, fee.MaxDeferredLoad, fee.RedemptionFee,
+		fee.NetExpenseRatio, fee.GrossExpenseRatio, fee.InterestExpenseRatio, fee.MaxFrontLoad, fee.MaxDeferredLoad, fee.RedemptionFee,
 		string(fee.Method), fee.SourceForm, fee.SourceAccession, fee.SeriesID, fee.ClassID, fee.FetchedAt)
 	if err != nil {
 		return fmt.Errorf("save fund fees for %s: %w", fee.Ticker, err)

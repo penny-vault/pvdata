@@ -147,7 +147,7 @@ func fetchFundFees(ctx context.Context, sub *library.Subscription, out chan<- *d
 	}
 
 	if ctx.Err() == nil {
-		run.trustFundFees(ctx)
+		run.companyFactsFundFees(ctx)
 	}
 
 	run.logCoverage(logger)
@@ -176,10 +176,11 @@ type fetchRun struct {
 
 // Coverage paths for the summary log.
 const (
-	pathProspectus = "Prospectus"
-	pathReported   = "Reported"
-	pathComputed   = "Computed"
-	pathUnitTrust  = "UnitTrust"
+	pathProspectus    = "Prospectus"
+	pathReported      = "Reported"
+	pathComputed      = "Computed"
+	pathUnitTrust     = "UnitTrust"
+	pathClosedEndFund = "ClosedEndFund"
 )
 
 func newFetchRun(ctx context.Context, sub *library.Subscription, userAgent string) (*fetchRun, error) {
@@ -450,11 +451,12 @@ func (run *fetchRun) loadBulkFile(ctx context.Context, file BulkFile) ([]Prospec
 	return ParseBulkZip(path)
 }
 
-// trustFundFees covers active ETFs that are not N-1A share classes. Grantor
-// and commodity trusts such as GLD report an expense ratio in companyfacts; unit
-// investment trusts such as SPY have no companyfacts and state their fee
-// only in their prospectus.
-func (run *fetchRun) trustFundFees(ctx context.Context) {
+// companyFactsFundFees covers active ETFs and closed-end funds that are not
+// N-1A share classes. Grantor and commodity trusts such as GLD report an
+// expense ratio in companyfacts, and closed-end funds such as PDI tag their
+// fee table there. Unit investment trusts such as SPY have no companyfacts
+// and state their fee only in their prospectus.
+func (run *fetchRun) companyFactsFundFees(ctx context.Context) {
 	logger := zerolog.Ctx(ctx)
 
 	classTickers := make(map[string]bool, len(run.classes))
@@ -467,7 +469,7 @@ func (run *fetchRun) trustFundFees(ctx context.Context) {
 			return
 		}
 
-		if asset.AssetType != data.ETF || classTickers[ticker] {
+		if (asset.AssetType != data.ETF && asset.AssetType != data.CEF) || classTickers[ticker] {
 			continue
 		}
 
@@ -480,26 +482,26 @@ func (run *fetchRun) trustFundFees(ctx context.Context) {
 			continue
 		}
 
-		trustLogger := logger.With().Str("Ticker", ticker).Int("CIK", cik).Logger()
+		fundLogger := logger.With().Str("Ticker", ticker).Int("CIK", cik).Logger()
 
 		found, err := run.companyFactsFees(ctx, asset, cik)
 		if err != nil {
-			trustLogger.Warn().Err(err).Msg("fund fees: companyfacts failed")
+			fundLogger.Warn().Err(err).Msg("fund fees: companyfacts failed")
 			continue
 		}
 
-		if found {
+		if found || asset.AssetType != data.ETF {
 			continue
 		}
 
 		if err := run.unitTrustFees(ctx, asset, cik); err != nil {
-			trustLogger.Warn().Err(err).Msg("fund fees: unit trust prospectus failed")
+			fundLogger.Warn().Err(err).Msg("fund fees: unit trust prospectus failed")
 		}
 	}
 }
 
-// companyFactsFees emits a trust's expense ratios from companyfacts. It reports
-// whether the trust had any.
+// companyFactsFees emits a trust's or closed-end fund's fees from
+// companyfacts. It reports whether there were any.
 func (run *fetchRun) companyFactsFees(ctx context.Context, asset *data.Asset, cik int) (bool, error) {
 	body, err := run.get(ctx, fmt.Sprintf("%sCIK%010d.json", CompanyFactsURL, cik))
 	if errors.Is(err, errNotFound) {
@@ -515,7 +517,12 @@ func (run *fetchRun) companyFactsFees(ctx context.Context, asset *data.Asset, ci
 		return false, err
 	}
 
-	fees := TrustFundFees(facts, asset.Ticker, asset.CompositeFigi, run.fetchedAt)
+	var fees []data.FundFee
+	if asset.AssetType == data.CEF {
+		fees = ClosedEndFundFees(facts, asset.Ticker, asset.CompositeFigi, run.fetchedAt)
+	} else {
+		fees = TrustFundFees(facts, asset.Ticker, asset.CompositeFigi, run.fetchedAt)
+	}
 
 	for _, fee := range fees {
 		if !plausibleFraction(fee.NetExpenseRatio) {
@@ -528,9 +535,12 @@ func (run *fetchRun) companyFactsFees(ctx context.Context, asset *data.Asset, ci
 		}
 
 		// Fees come oldest first, so the latest one's path is kept.
-		if fee.Method == data.FundFeeComputed {
+		switch {
+		case asset.AssetType == data.CEF:
+			run.found[fee.CompositeFigi] = pathClosedEndFund
+		case fee.Method == data.FundFeeComputed:
 			run.found[fee.CompositeFigi] = pathComputed
-		} else {
+		default:
 			run.found[fee.CompositeFigi] = pathReported
 		}
 
@@ -635,6 +645,7 @@ func (run *fetchRun) logCoverage(logger *zerolog.Logger) {
 		Int(pathReported, byPath[pathReported]).
 		Int(pathComputed, byPath[pathComputed]).
 		Int(pathUnitTrust, byPath[pathUnitTrust]).
+		Int(pathClosedEndFund, byPath[pathClosedEndFund]).
 		Int("SkippedImplausible", run.rejected).
 		Int("Missed", missedCount)
 

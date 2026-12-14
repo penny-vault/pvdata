@@ -107,6 +107,16 @@ var _ = Describe("Integration", Ordered, func() {
 		}
 	})
 
+	It("reads PDI's closed-end fund fee table from companyfacts", func() {
+		pdi := &data.Asset{Ticker: "PDI", CompositeFigi: "TESTPDI", AssetType: data.CEF, Active: true}
+
+		found, err := run.companyFactsFees(ctx, pdi, 1510599)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(found).To(BeTrue())
+		Expect(sent).NotTo(BeEmpty())
+		Expect(sent[len(sent)-1].InterestExpenseRatio).NotTo(BeNil())
+	})
+
 	It("reads SPY's history from its prospectuses", func() {
 		spy := &data.Asset{Ticker: "SPY", CompositeFigi: "TESTSPY", AssetType: data.ETF, Active: true}
 

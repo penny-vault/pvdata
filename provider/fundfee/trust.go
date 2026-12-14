@@ -39,7 +39,7 @@ var (
 	netAssetConcepts = []string{"AssetsNet", "PartnersCapital"}
 )
 
-// CompanyFact is one 10-K or 10-Q value from companyfacts.
+// CompanyFact is one value from companyfacts.
 type CompanyFact struct {
 	Start, End, Filed time.Time
 	Value             float64
@@ -50,13 +50,16 @@ type CompanyFact struct {
 // CompanyFacts maps a concept name to its facts, oldest filing first.
 type CompanyFacts map[string][]CompanyFact
 
-// ParseCompanyFacts reads the concepts a trust's expense ratio needs from a companyfacts
-// JSON document.
+// ParseCompanyFacts reads the concepts that a trust's or a closed-end fund's
+// expense ratio needs from a companyfacts JSON document. Trust concepts are
+// read from 10-K and 10-Q filings only; closed-end fund fee tables come from
+// any form (N-2, 424B, N-CSR).
 func ParseCompanyFacts(body []byte) (CompanyFacts, error) {
 	if !gjson.ValidBytes(body) {
 		return nil, fmt.Errorf("companyfacts is not valid JSON")
 	}
 
+	// wanted maps each concept to whether only 10-K and 10-Q facts count.
 	wanted := make(map[string]bool)
 
 	for _, list := range [][]string{taggedExpenseRatioConcepts, expenseConcepts, netAssetConcepts} {
@@ -65,18 +68,23 @@ func ParseCompanyFacts(body []byte) (CompanyFacts, error) {
 		}
 	}
 
+	for _, concept := range closedEndFundConcepts {
+		wanted[concept] = false
+	}
+
 	facts := make(CompanyFacts)
 
 	gjson.GetBytes(body, "facts").ForEach(func(_, namespace gjson.Result) bool {
 		namespace.ForEach(func(concept, detail gjson.Result) bool {
-			if !wanted[concept.String()] {
+			annualReportsOnly, ok := wanted[concept.String()]
+			if !ok {
 				return true
 			}
 
 			detail.Get("units").ForEach(func(_, entries gjson.Result) bool {
 				entries.ForEach(func(_, entry gjson.Result) bool {
 					form := entry.Get("form").String()
-					if form != "10-K" && form != "10-Q" {
+					if annualReportsOnly && form != "10-K" && form != "10-Q" {
 						return true
 					}
 
