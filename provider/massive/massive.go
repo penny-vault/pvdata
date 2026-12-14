@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"maps"
 	"math"
+	"math/rand/v2"
 	"slices"
 	"strconv"
 	"strings"
@@ -1524,17 +1525,7 @@ func (api *massiveAssetFetcher) filterAssetsByLastUpdated(ctx context.Context, a
 		}
 	}
 
-	// sort assetUpdate by lastupdated
-	slices.SortFunc(assetUpdate, func(a, b *data.Asset) int {
-		switch {
-		case a.LastUpdated.Before(b.LastUpdated):
-			return -1
-		case a.LastUpdated.Equal(b.LastUpdated):
-			return 0
-		default:
-			return 1
-		}
-	})
+	orderAssetUpdates(assetUpdate, rand.Shuffle)
 
 	// limit updates to a max of 100 assets
 	assetUpdateLen := len(assetUpdate)
@@ -2159,6 +2150,26 @@ func (api *massiveAssetFetcher) applyWalkDerivedDates(asset *data.Asset) {
 		if win.firstSeen.After(api.walkStart.Add(buffer)) {
 			asset.ListingDate = win.firstSeen.Format("2006-01-02")
 		}
+	}
+}
+
+// updateSpreadForShuffle is how close together the queued updates'
+// last-updated times must be for the queue to be shuffled, not sorted.
+const updateSpreadForShuffle = 3 * 24 * time.Hour
+
+// orderAssetUpdates puts the assets due for a refresh in the order the
+// per-run cap takes them: oldest first, or shuffled when they were all
+// updated within a few days of each other. Massive stamps nearly every
+// ticker each day, so sorting would refresh the same tickers every run.
+func orderAssetUpdates(assets []*data.Asset, shuffle func(n int, swap func(i, j int))) {
+	slices.SortFunc(assets, func(a, b *data.Asset) int {
+		return a.LastUpdated.Compare(b.LastUpdated)
+	})
+
+	if len(assets) > 1 && assets[len(assets)-1].LastUpdated.Sub(assets[0].LastUpdated) <= updateSpreadForShuffle {
+		shuffle(len(assets), func(i, j int) {
+			assets[i], assets[j] = assets[j], assets[i]
+		})
 	}
 }
 
