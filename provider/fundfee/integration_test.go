@@ -108,7 +108,7 @@ var _ = Describe("Integration", Ordered, func() {
 	})
 
 	It("reads PDI's closed-end fund fee table from companyfacts", func() {
-		pdi := &data.Asset{Ticker: "PDI", CompositeFigi: "TESTPDI", AssetType: data.CEF, Active: true}
+		pdi := &data.Asset{Ticker: "PDI", Name: "PIMCO Dynamic Income Fund", CompositeFigi: "TESTPDI", AssetType: data.CEF, Active: true}
 
 		found, err := run.companyFactsFees(ctx, pdi, 1510599)
 		Expect(err).NotTo(HaveOccurred())
@@ -118,7 +118,7 @@ var _ = Describe("Integration", Ordered, func() {
 	})
 
 	It("reads SPY's history from its prospectuses", func() {
-		spy := &data.Asset{Ticker: "SPY", CompositeFigi: "TESTSPY", AssetType: data.ETF, Active: true}
+		spy := &data.Asset{Ticker: "SPY", Name: "State Street SPDR S&P 500 ETF Trust", CompositeFigi: "TESTSPY", AssetType: data.ETF, Active: true}
 
 		Expect(run.unitTrustFees(ctx, spy, 884394)).To(Succeed())
 		Expect(len(sent)).To(BeNumerically(">=", 20))
