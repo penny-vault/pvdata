@@ -585,6 +585,13 @@ func (myLibrary *Library) SaveObservations(queue <-chan *data.Observation, wg *s
 			}
 		}
 
+		if elem.ExpenseRatio != nil && subscription.DataTablesMap[data.ExpenseRatioKey] != "" {
+			if err := elem.ExpenseRatio.SaveDB(ctx, subscription.DataTablesMap[data.ExpenseRatioKey], conn); err != nil {
+				log.Error().Err(err).Msg("cannot save expense ratio to database")
+				failures.Add(subscription.ID, 1)
+			}
+		}
+
 		if elem.EodQuote != nil && subscription.DataTablesMap[data.EODKey] != "" {
 			if err := elem.EodQuote.SaveDB(ctx, subscription.DataTablesMap[data.EODKey], conn); err != nil {
 				log.Error().Err(err).Msg("cannot save eod quote to database")

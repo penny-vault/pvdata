@@ -61,6 +61,12 @@ func summarizeObservation(obs *data.Observation) (string, string) {
 		return "economic_indicator", fmt.Sprintf("%s value=%.2f %s",
 			e.Series, e.Value, e.EventDate.Format(dateFmt))
 
+	case obs.ExpenseRatio != nil:
+		r := obs.ExpenseRatio
+
+		return "expense_ratio", fmt.Sprintf("%s net=%.4f%% %s",
+			r.Ticker, r.Net*100, r.EffectiveDate.Format(dateFmt))
+
 	case obs.Rating != nil:
 		r := obs.Rating
 

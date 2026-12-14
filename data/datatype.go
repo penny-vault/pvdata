@@ -47,6 +47,7 @@ type Observation struct {
 	EconomicIndicator *EconomicIndicator
 	EodQuote          *Eod
 	Estimate          *Estimate
+	ExpenseRatio      *ExpenseRatio
 	Fundamental       *Fundamental
 	IndexChange       *IndexChange
 	IndexSnapshot     *IndexSnapshot
@@ -116,6 +117,7 @@ const (
 	EconomicIndicatorKey = "economic-indicator"
 	EODKey               = "eod"
 	EstimateKey          = "estimate"
+	ExpenseRatioKey      = "expense-ratio"
 	FundamentalsKey      = "fundamental"
 	IndexSnapshotKey     = "index-snapshot"
 	IndexChangelogKey    = "index-changelog"
@@ -281,6 +283,35 @@ EXECUTE PROCEDURE adj_close_default();`,
 		},
 		Version:       1,
 		IsPartitioned: true,
+	},
+	ExpenseRatioKey: {
+		Name:       ExpenseRatioKey,
+		ViewName:   "fund_expense_ratios",
+		DateColumn: "effective_date",
+		DedupKeys:  []string{"composite_figi", "effective_date"},
+		// Ratios are fractions of average net assets (0.0003 means 0.03%).
+		// filed is when the source filing reached EDGAR.
+		Schema: `CREATE TABLE %[1]s (
+ticker              TEXT          NOT NULL,
+composite_figi      CHARACTER(12) NOT NULL,
+effective_date      DATE          NOT NULL,
+filed               DATE          NOT NULL,
+net_expense_ratio   NUMERIC       NOT NULL CHECK (net_expense_ratio >= 0),
+gross_expense_ratio NUMERIC       CHECK (gross_expense_ratio >= 0),
+method              TEXT          NOT NULL,
+source_form         TEXT          NOT NULL,
+source_accession    TEXT          NOT NULL,
+series_id           TEXT,
+class_id            TEXT,
+fetched_at          TIMESTAMPTZ   NOT NULL,
+PRIMARY KEY (composite_figi, effective_date)
+);
+
+CREATE INDEX %[1]s_ticker_idx ON %[1]s(ticker, effective_date DESC);
+CREATE INDEX %[1]s_filed_idx ON %[1]s(filed);`,
+		Migrations:    []string{},
+		Version:       0,
+		IsPartitioned: false,
 	},
 	EstimateKey: {
 		Name:       EstimateKey,

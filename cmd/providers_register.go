@@ -18,6 +18,7 @@ package cmd
 import (
 	_ "github.com/penny-vault/pvdata/provider/catalog"
 	_ "github.com/penny-vault/pvdata/provider/eodhd"
+	_ "github.com/penny-vault/pvdata/provider/expenseratio"
 	_ "github.com/penny-vault/pvdata/provider/fred"
 	_ "github.com/penny-vault/pvdata/provider/ishares"
 	_ "github.com/penny-vault/pvdata/provider/legacy"
