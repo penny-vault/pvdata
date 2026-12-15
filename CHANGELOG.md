@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.11.3] - 2026-12-14
+
+### Fixed
+
+- Massive Stock Tickers now spreads its daily asset refreshes across all tickers. Each run refreshes at most 100 stored assets, and because Massive marks nearly every ticker as updated at the same moment each day, the run could keep refreshing the same ones, so corrections such as a relisted ticker becoming active again could wait indefinitely. When the pending updates are all within a few days of each other, the run now picks them in random order.
+
 ## [0.11.2] - 2026-12-14
 
 ### Fixed
@@ -309,7 +315,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `pvdata run` respects the `--lookback` flag for SEC imports.
 - SEC fundamentals accuracy improvements across many filer types.
 
-[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.11.2...HEAD
+[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.11.3...HEAD
+[0.11.3]: https://github.com/penny-vault/pvdata/compare/v0.11.2...v0.11.3
 [0.11.2]: https://github.com/penny-vault/pvdata/compare/v0.11.1...v0.11.2
 [0.11.1]: https://github.com/penny-vault/pvdata/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/penny-vault/pvdata/compare/v0.10.0...v0.11.0
