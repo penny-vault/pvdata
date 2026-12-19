@@ -23,40 +23,31 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
 	"os"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/go-resty/resty/v2"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/rs/zerolog"
-	"golang.org/x/time/rate"
 
 	"github.com/penny-vault/pvdata/data"
 	"github.com/penny-vault/pvdata/library"
 	"github.com/penny-vault/pvdata/provider"
+	"github.com/penny-vault/pvdata/provider/edgar"
 )
 
 // EDGAR locations. Variables so tests can point them at a local server.
 var (
-	SECHost         = "https://www.sec.gov"
 	DataSetsPageURL = "https://www.sec.gov/data-research/sec-markets-data/mutual-fund-prospectus-riskreturn-summary-data-sets"
-	FundTickersURL  = "https://www.sec.gov/files/company_tickers_mf.json"
-	IssuerTickerURL = "https://www.sec.gov/files/company_tickers.json"
 	CompanyFactsURL = "https://data.sec.gov/api/xbrl/companyfacts/"
 	SubmissionsURL  = "https://data.sec.gov/submissions/"
 )
 
-const (
-	// maxRequestsPerSecond is SEC's fair-access limit.
-	maxRequestsPerSecond = 10
-	// maxMissedListed caps the tickers listed per asset type in the
-	// coverage summary; the count is always complete.
-	maxMissedListed = 50
-)
+// maxMissedListed caps the tickers listed per asset type in the coverage
+// summary; the count is always complete.
+const maxMissedListed = 50
 
 func init() {
 	provider.Register("fundfee", &FundFees{})
@@ -156,12 +147,12 @@ func fetchFundFees(ctx context.Context, sub *library.Subscription, out chan<- *d
 // fetchRun holds the state of one Fetch.
 type fetchRun struct {
 	sub       *library.Subscription
-	client    *resty.Client
+	client    *edgar.Client
 	fetchedAt time.Time
 	emit      func(data.FundFee)
 
 	funds          map[string]*data.Asset
-	classes        map[string]FundClass
+	classes        map[string]edgar.FundClass
 	issuers        map[string]int
 	since          time.Time
 	loadedFiles    map[string]bool
@@ -185,14 +176,9 @@ const (
 )
 
 func newFetchRun(ctx context.Context, sub *library.Subscription, userAgent string) (*fetchRun, error) {
-	reqPerSec := maxRequestsPerSecond
-	if r, err := strconv.Atoi(sub.Config["rateLimit"]); err == nil && r > 0 && r < reqPerSec {
-		reqPerSec = r
-	}
-
 	run := &fetchRun{
 		sub:       sub,
-		client:    newClient(userAgent, rate.NewLimiter(rate.Limit(reqPerSec), 1)),
+		client:    edgar.NewClient(userAgent, sub.Config["rateLimit"]),
 		fetchedAt: time.Now(),
 		found:     make(map[string]string),
 	}
@@ -201,21 +187,21 @@ func newFetchRun(ctx context.Context, sub *library.Subscription, userAgent strin
 		return nil, err
 	}
 
-	body, err := run.get(ctx, FundTickersURL)
+	body, err := run.client.Get(ctx, edgar.FundTickersURL)
 	if err != nil {
 		return nil, err
 	}
 
-	if run.classes, err = ParseFundClasses(body); err != nil {
+	if run.classes, err = edgar.ParseFundClasses(body); err != nil {
 		return nil, err
 	}
 
-	body, err = run.get(ctx, IssuerTickerURL)
+	body, err = run.client.Get(ctx, edgar.IssuerTickerURL)
 	if err != nil {
 		return nil, err
 	}
 
-	if run.issuers, err = ParseIssuerCIKs(body); err != nil {
+	if run.issuers, err = edgar.ParseIssuerCIKs(body); err != nil {
 		return nil, err
 	}
 
@@ -237,7 +223,7 @@ func (run *fetchRun) loadLibraryState(ctx context.Context) error {
 		return err
 	}
 
-	run.funds = filterFunds(ctx, ActiveFunds(assets))
+	run.funds = filterFunds(ctx, edgar.ActiveFunds(assets))
 
 	table := run.sub.DataTablesMap[data.FundFeeKey]
 
@@ -296,7 +282,7 @@ func (run *fetchRun) loadFileRecord(ctx context.Context, conn *pgxpool.Conn) err
 
 // recordFileLoaded notes that a data set file loaded. Runs limited by
 // --ticker or --figi load only some funds, so they record nothing.
-func (run *fetchRun) recordFileLoaded(ctx context.Context, file BulkFile) error {
+func (run *fetchRun) recordFileLoaded(ctx context.Context, file edgar.BulkFile) error {
 	if ticker, figi := provider.SecurityFilterFromContext(ctx); ticker != "" || figi != "" {
 		return nil
 	}
@@ -366,12 +352,12 @@ func filterFunds(ctx context.Context, funds map[string]*data.Asset) map[string]*
 func (run *fetchRun) prospectusFundFees(ctx context.Context) error {
 	logger := zerolog.Ctx(ctx)
 
-	page, err := run.get(ctx, DataSetsPageURL)
+	page, err := run.client.Get(ctx, DataSetsPageURL)
 	if err != nil {
 		return err
 	}
 
-	files := FilesToLoad(ParseBulkFileList(page, SECHost), run.loadedFiles, run.since)
+	files := FilesToLoad(edgar.ParseBulkFileList(page, edgar.Host, bulkFileSuffix), run.loadedFiles, run.since)
 
 	logger.Info().
 		Int("Loaded", len(run.loadedFiles)).
@@ -429,25 +415,13 @@ func (run *fetchRun) prospectusFundFees(ctx context.Context) error {
 	return nil
 }
 
-func (run *fetchRun) loadBulkFile(ctx context.Context, file BulkFile) ([]ProspectusFee, error) {
-	tmp, err := os.CreateTemp("", "pvdata-rr-*.zip")
+func (run *fetchRun) loadBulkFile(ctx context.Context, file edgar.BulkFile) ([]ProspectusFee, error) {
+	path, err := run.client.Download(ctx, file.URL)
 	if err != nil {
 		return nil, err
 	}
 
-	path := tmp.Name()
-	_ = tmp.Close()
-
 	defer os.Remove(path)
-
-	resp, err := run.client.R().SetContext(ctx).SetOutput(path).Get(file.URL)
-	if err != nil {
-		return nil, fmt.Errorf("download %s: %w", file.URL, err)
-	}
-
-	if resp.StatusCode() != http.StatusOK {
-		return nil, fmt.Errorf("download %s: status %d", file.URL, resp.StatusCode())
-	}
 
 	return ParseBulkZip(path)
 }
@@ -504,8 +478,8 @@ func (run *fetchRun) companyFactsFundFees(ctx context.Context) {
 // companyFactsFees emits a trust's or closed-end fund's fees from
 // companyfacts. It reports whether there were any.
 func (run *fetchRun) companyFactsFees(ctx context.Context, asset *data.Asset, cik int) (bool, error) {
-	body, err := run.get(ctx, fmt.Sprintf("%sCIK%010d.json", CompanyFactsURL, cik))
-	if errors.Is(err, errNotFound) {
+	body, err := run.client.Get(ctx, fmt.Sprintf("%sCIK%010d.json", CompanyFactsURL, cik))
+	if errors.Is(err, edgar.ErrNotFound) {
 		return false, nil
 	}
 
@@ -558,8 +532,8 @@ func (run *fetchRun) companyFactsFees(ctx context.Context, asset *data.Asset, ci
 // sameFiler reports whether an SEC document belongs to the asset's fund,
 // counting and logging the assets whose CIK points at another filer.
 func (run *fetchRun) sameFiler(ctx context.Context, body []byte, asset *data.Asset) bool {
-	filer := FilerName(body)
-	if SameFiler(filer, asset.Name) {
+	filer := edgar.FilerName(body)
+	if edgar.SameFiler(filer, asset.Name) {
 		return true
 	}
 
@@ -576,8 +550,8 @@ func (run *fetchRun) sameFiler(ctx context.Context, body []byte, asset *data.Ass
 // without a recognizable fee table: an ETF that is not a unit trust, or a
 // filing older than the layouts it reads.
 func (run *fetchRun) unitTrustFees(ctx context.Context, asset *data.Asset, cik int) error {
-	body, err := run.get(ctx, fmt.Sprintf("%sCIK%010d.json", SubmissionsURL, cik))
-	if errors.Is(err, errNotFound) {
+	body, err := run.client.Get(ctx, fmt.Sprintf("%sCIK%010d.json", SubmissionsURL, cik))
+	if errors.Is(err, edgar.ErrNotFound) {
 		return nil
 	}
 
@@ -606,8 +580,8 @@ func (run *fetchRun) unitTrustFees(ctx context.Context, asset *data.Asset, cik i
 
 		// Some filings before 2002 list a primary document EDGAR no longer
 		// serves; like a document with no fee table, it ends the walk.
-		document, err := run.get(ctx, filing.URL(SECHost, cik))
-		if errors.Is(err, errNotFound) {
+		document, err := run.client.Get(ctx, filing.URL(edgar.Host, cik))
+		if errors.Is(err, edgar.ErrNotFound) {
 			return nil
 		}
 
@@ -683,37 +657,4 @@ func (run *fetchRun) logCoverage(logger *zerolog.Logger) {
 	}
 
 	event.Msg("fund fees: coverage summary")
-}
-
-var errNotFound = errors.New("not found")
-
-func newClient(userAgent string, limiter *rate.Limiter) *resty.Client {
-	return resty.New().
-		SetHeader("User-Agent", userAgent).
-		SetTimeout(10 * time.Minute).
-		SetRetryCount(3).
-		SetRetryWaitTime(5 * time.Second).
-		AddRetryCondition(func(r *resty.Response, err error) bool {
-			return err != nil || (r != nil && (r.StatusCode() == http.StatusTooManyRequests || r.StatusCode() >= 500))
-		}).
-		OnBeforeRequest(func(_ *resty.Client, r *resty.Request) error {
-			return limiter.Wait(r.Context())
-		})
-}
-
-func (run *fetchRun) get(ctx context.Context, url string) ([]byte, error) {
-	resp, err := run.client.R().SetContext(ctx).Get(url)
-	if err != nil {
-		return nil, fmt.Errorf("GET %s: %w", url, err)
-	}
-
-	if resp.StatusCode() == http.StatusNotFound {
-		return nil, errNotFound
-	}
-
-	if resp.StatusCode() != http.StatusOK {
-		return nil, fmt.Errorf("GET %s: status %d", url, resp.StatusCode())
-	}
-
-	return resp.Body(), nil
 }

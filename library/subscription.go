@@ -373,7 +373,7 @@ func (subscription *Subscription) managePartitionsWithTransaction(ctx context.Co
 
 		switch dataType.PartitionInterval {
 		case data.PartitionIntervalMonthly:
-			if err := createMonthlyPartitions(ctx, tx, dataTable); err != nil {
+			if err := createMonthlyPartitions(ctx, tx, dataTable, dataType.PartitionStartYear); err != nil {
 				return err
 			}
 		default:
@@ -413,18 +413,17 @@ func create5YearPartitions(ctx context.Context, tx pgx.Tx, dataTable string) err
 	return nil
 }
 
-// monthlyPartitionStartYear is the earliest year covered by monthly partitions.
-// Monthly intervals are reserved for high-cadence data (e.g. intraday quotes),
-// so we don't pre-create the long historical tail used by 5-year partitioning.
-const monthlyPartitionStartYear = 2020
-
 // monthlyPartitionLookahead is how many months of future partitions to create
 // ahead of "today" so writes near month boundaries don't fail.
 const monthlyPartitionLookahead = 3
 
-func createMonthlyPartitions(ctx context.Context, tx pgx.Tx, dataTable string) error {
+func createMonthlyPartitions(ctx context.Context, tx pgx.Tx, dataTable string, startYear int) error {
+	if startYear == 0 {
+		startYear = data.DefaultPartitionStartYear
+	}
+
 	loc := time.UTC
-	start := time.Date(monthlyPartitionStartYear, time.January, 1, 0, 0, 0, 0, loc)
+	start := time.Date(startYear, time.January, 1, 0, 0, 0, 0, loc)
 	end := time.Now().In(loc).AddDate(0, monthlyPartitionLookahead, 0)
 	endBound := time.Date(end.Year(), end.Month(), 1, 0, 0, 0, 0, loc).AddDate(0, 1, 0)
 

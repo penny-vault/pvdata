@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/penny-vault/pvdata/data"
+	"github.com/penny-vault/pvdata/provider/edgar"
 )
 
 // maxPlausibleFraction rejects fee values that are almost certainly a
@@ -30,7 +31,7 @@ const maxPlausibleFraction = 0.25
 // ticker. When several filings give fees for the same fund and effective
 // date, the latest filing wins. Fee tables whose net expense ratio is
 // implausible are returned separately so the caller can log them.
-func ProspectusFundFees(fees []ProspectusFee, classes map[string]FundClass, funds map[string]*data.Asset, fetchedAt time.Time) ([]data.FundFee, []ProspectusFee) {
+func ProspectusFundFees(fees []ProspectusFee, classes map[string]edgar.FundClass, funds map[string]*data.Asset, fetchedAt time.Time) ([]data.FundFee, []ProspectusFee) {
 	type key struct {
 		figi string
 		date time.Time
@@ -109,32 +110,4 @@ func plausibleOrNil(value *float64) *float64 {
 	}
 
 	return value
-}
-
-// fundTypes are the asset types that can carry fund fees.
-var fundTypes = map[data.AssetType]bool{
-	data.MutualFund: true,
-	data.ETF:        true,
-	data.ETN:        true,
-	data.CEF:        true,
-}
-
-// ActiveFunds indexes active fund-type assets by ticker. When a ticker has
-// more than one active row, the most recently updated wins.
-func ActiveFunds(assets []*data.Asset) map[string]*data.Asset {
-	out := make(map[string]*data.Asset)
-
-	for _, asset := range assets {
-		if !asset.Active || !fundTypes[asset.AssetType] || asset.CompositeFigi == "" {
-			continue
-		}
-
-		if current, ok := out[asset.Ticker]; ok && !asset.LastUpdated.After(current.LastUpdated) {
-			continue
-		}
-
-		out[asset.Ticker] = asset
-	}
-
-	return out
 }

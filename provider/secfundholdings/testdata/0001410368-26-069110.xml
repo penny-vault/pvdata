@@ -1,0 +1,3668 @@
+<?xml version="1.0" encoding="UTF-8"?><edgarSubmission xmlns="http://www.sec.gov/edgar/nport" xmlns:com="http://www.sec.gov/edgar/common" xmlns:ncom="http://www.sec.gov/edgar/nportcommon" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.sec.gov/edgar/nport eis_NPORT_Filer.xsd">
+  <headerData>
+    <submissionType>NPORT-P</submissionType>
+    <isConfidential>false</isConfidential>
+    <filerInfo>
+
+      <filer>
+        <issuerCredentials>
+          <cik>0001105076</cik>
+          <ccc>XXXXXXXX</ccc>
+        </issuerCredentials>
+      </filer>
+
+
+      <seriesClassInfo>
+        <seriesId>S000006440</seriesId>
+        <classId>C000127228</classId>
+        <classId>C000017638</classId>
+        <classId>C000115401</classId>
+        <classId>C000017637</classId>
+      </seriesClassInfo>
+
+
+    </filerInfo>
+  </headerData>
+  <formData>
+    <genInfo>
+      <regName>ARBITRAGE FUNDS</regName>
+      <regFileNumber>811-09815</regFileNumber>
+      <regCik>0001105076</regCik>
+      <regLei>549300NPBJYDNFZ58M30</regLei>
+      <regStreet1>C/O WATER ISLAND CAPITAL, LLC</regStreet1>
+      <regStreet2>104 FIFTH AVENUE, 9TH FLOOR</regStreet2>
+      <regCity>NEW YORK</regCity>
+      <regStateConditional regCountry="US" regState="US-NY"/>
+      <regZipOrPostalCode>10011</regZipOrPostalCode>
+      <regPhone>800-560-8210</regPhone>
+      <seriesName>THE ARBITRAGE FUND</seriesName>
+      <seriesId>S000006440</seriesId>
+      <seriesLei>5ID2Z4T6QF54X8TFRS62</seriesLei>
+      <repPdEnd>2026-05-31</repPdEnd>
+      <repPdDate>2026-05-31</repPdDate>
+      <isFinalFiling>N</isFinalFiling>
+    </genInfo>
+    <fundInfo>
+      <totAssets>907289863.18</totAssets>
+      <totLiabs>62240522.53</totLiabs>
+      <netAssets>845049340.65</netAssets>
+      <assetsAttrMiscSec>0.00000000</assetsAttrMiscSec>
+      <assetsInvested>0.00000000</assetsInvested>
+      <amtPayOneYrBanksBorr>0.00000000</amtPayOneYrBanksBorr>
+      <amtPayOneYrCtrldComp>0.00000000</amtPayOneYrCtrldComp>
+      <amtPayOneYrOthAffil>0.00000000</amtPayOneYrOthAffil>
+      <amtPayOneYrOther>0.00000000</amtPayOneYrOther>
+      <amtPayAftOneYrBanksBorr>0.00000000</amtPayAftOneYrBanksBorr>
+      <amtPayAftOneYrCtrldComp>0.00000000</amtPayAftOneYrCtrldComp>
+      <amtPayAftOneYrOthAffil>0.00000000</amtPayAftOneYrOthAffil>
+      <amtPayAftOneYrOther>0.00000000</amtPayAftOneYrOther>
+      <delayDeliv>0.00000000</delayDeliv>
+      <standByCommit>0.00000000</standByCommit>
+      <liquidPref>0.00000000</liquidPref>
+      <cshNotRptdInCorD>0.00000000</cshNotRptdInCorD>
+      <isNonCashCollateral>N</isNonCashCollateral>
+      <returnInfo>
+        <monthlyTotReturns>
+          <monthlyTotReturn classId="C000127228" rtn1="-0.15000000" rtn2="0.30000000" rtn3="0.07000000"/>
+          <monthlyTotReturn classId="C000017638" rtn1="-0.07000000" rtn2="0.21000000" rtn3="0.14000000"/>
+          <monthlyTotReturn classId="C000115401" rtn1="-0.16000000" rtn2="0.16000000" rtn3="0.00000000"/>
+          <monthlyTotReturn classId="C000017637" rtn1="-0.15000000" rtn2="0.30000000" rtn3="0.00000000"/>
+        </monthlyTotReturns>
+        <monthlyReturnCats>
+          <equityContracts>
+            <mon1 netRealizedGain="-994547.38000000" netUnrealizedAppr="3337021.43000000"/>
+            <mon2 netRealizedGain="-548641.75000000" netUnrealizedAppr="-2953224.51000000"/>
+            <mon3 netRealizedGain="-246691.15000000" netUnrealizedAppr="64494.92000000"/>
+            <optionCategory>
+              <instrMon1 netRealizedGain="-994547.38000000" netUnrealizedAppr="1014752.16000000"/>
+              <instrMon2 netRealizedGain="-548641.75000000" netUnrealizedAppr="-191574.15000000"/>
+              <instrMon3 netRealizedGain="-505445.01000000" netUnrealizedAppr="-510333.05000000"/>
+            </optionCategory>
+            <swapCategory>
+              <instrMon1 netRealizedGain="0.00000000" netUnrealizedAppr="2259679.24000000"/>
+              <instrMon2 netRealizedGain="0.00000000" netUnrealizedAppr="-2804917.42000000"/>
+              <instrMon3 netRealizedGain="258753.86000000" netUnrealizedAppr="521892.49000000"/>
+            </swapCategory>
+            <warrantCategory>
+              <instrMon1 netRealizedGain="0.00000000" netUnrealizedAppr="0.00000000"/>
+              <instrMon2 netRealizedGain="0.00000000" netUnrealizedAppr="0.00000000"/>
+              <instrMon3 netRealizedGain="0.00000000" netUnrealizedAppr="0.00000000"/>
+            </warrantCategory>
+            <otherCategory>
+              <instrMon1 netRealizedGain="0.00000000" netUnrealizedAppr="62590.03000000"/>
+              <instrMon2 netRealizedGain="0.00000000" netUnrealizedAppr="43267.06000000"/>
+              <instrMon3 netRealizedGain="0.00000000" netUnrealizedAppr="52935.48000000"/>
+            </otherCategory>
+          </equityContracts>
+          <foreignExchgContracts>
+            <mon1 netRealizedGain="393564.37000000" netUnrealizedAppr="296949.53000000"/>
+            <mon2 netRealizedGain="0.00000000" netUnrealizedAppr="-916020.58000000"/>
+            <mon3 netRealizedGain="0.00000000" netUnrealizedAppr="392042.83000000"/>
+            <forwardCategory>
+              <instrMon1 netRealizedGain="393564.37000000" netUnrealizedAppr="296949.53000000"/>
+              <instrMon2 netRealizedGain="0.00000000" netUnrealizedAppr="-916020.58000000"/>
+              <instrMon3 netRealizedGain="0.00000000" netUnrealizedAppr="392042.83000000"/>
+            </forwardCategory>
+          </foreignExchgContracts>
+        </monthlyReturnCats>
+        <othMon1 netRealizedGain="3129357.43000000" netUnrealizedAppr="-8030116.96000000"/>
+        <othMon2 netRealizedGain="1283735.09000000" netUnrealizedAppr="5279521.82000000"/>
+        <othMon3 netRealizedGain="-149670.44000000" netUnrealizedAppr="634268.32000000"/>
+      </returnInfo>
+      <mon1Flow redemption="9528965.34000000" reinvestment="0.00000000" sales="13052046.77000000"/>
+      <mon2Flow redemption="6407903.48000000" reinvestment="0.00000000" sales="10033447.07000000"/>
+      <mon3Flow redemption="5947811.02000000" reinvestment="0.00000000" sales="30890684.76000000"/>
+
+
+      <varInfo>
+
+        <fundsDesignatedInfo>
+          <nameDesignatedIndex>Securities Portfolio VaR</nameDesignatedIndex>
+          <indexIdentifier>Designated Reference Portfolio is the Fund`s Securities Portfolio</indexIdentifier>
+
+        </fundsDesignatedInfo>
+
+      </varInfo>
+    </fundInfo>
+    <invstOrSecs>
+      <invstOrSec>
+        <name>Union Pacific Corp</name>
+        <lei>549300LMMRSZZCZ8CL11</lei>
+        <title>Union Pacific Corp</title>
+        <cusip>907818108</cusip>
+        <identifiers>
+          <isin value="US9078181081"/>
+        </identifiers>
+        <balance>-11188.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>-2938416.32000000</valUSD>
+        <pctVal>-0.34772127243</pctVal>
+        <payoffProfile>Short</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>SEK CASH COLLATERAL</name>
+        <lei>N/A</lei>
+        <title>SEK CASH COLLATERAL</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Internal Identifier" value="962GEL901"/>
+        </identifiers>
+        <balance>-1.26000000</balance>
+        <units>NS</units>
+        <currencyConditional curCd="SEK" exchangeRt="9.23310000"/>
+        <valUSD>-0.14000000</valUSD>
+        <pctVal>-0.00000001656</pctVal>
+        <payoffProfile>Short</payoffProfile>
+        <assetCat>STIV</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>SE</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>CONTRA HOLOGIC INCORPO</name>
+        <lei>549300DYP6F5ZJL0LB74</lei>
+        <title>CONTRA HOLOGIC INCORPO</title>
+        <cusip>436CVR021</cusip>
+        <identifiers>
+          <other otherDesc="Internal Identifier" value="436CVR021"/>
+        </identifiers>
+        <balance>421861.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>0.00000000</valUSD>
+        <pctVal>0.000000</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>Y</isRestrictedSec>
+
+        <fairValLevel>3</fairValLevel>
+        <derivativeInfo>
+          <othDeriv derivCat="OTH" othDesc="rights">
+            <counterparties>
+              <counterpartyName>N/A</counterpartyName>
+              <counterpartyLei>N/A</counterpartyLei>
+            </counterparties>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Hologic, Inc.</issuerName>
+                <issueTitle>Hologic, Inc.</issueTitle>
+                <identifiers>
+                  <cusip value="436440101"/>
+                  <isin value="US4364401012"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <terminationDt>2099-12-31</terminationDt>
+            <notionalAmts>
+              <notionalAmt amt="421861.00000000" curCd="USD"/>
+            </notionalAmts>
+            <delta>XXXX</delta>
+            <unrealizedAppr>-4218.61000000</unrealizedAppr>
+          </othDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>CONTRA ARCELLX INC</name>
+        <lei>N/A</lei>
+        <title>CONTRA ARCELLX INC</title>
+        <cusip>039CVR014</cusip>
+        <identifiers>
+          <other otherDesc="Internal Identifier" value="039CVR014"/>
+        </identifiers>
+        <balance>124165.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>0.00000000</valUSD>
+        <pctVal>0.000000</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>Y</isRestrictedSec>
+
+        <fairValLevel>3</fairValLevel>
+        <derivativeInfo>
+          <othDeriv derivCat="OTH" othDesc="rights">
+            <counterparties>
+              <counterpartyName>N/A</counterpartyName>
+              <counterpartyLei>N/A</counterpartyLei>
+            </counterparties>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Arcellx, Inc.</issuerName>
+                <issueTitle>Arcellx, Inc.</issueTitle>
+                <identifiers>
+                  <cusip value="03940C100"/>
+                  <isin value="US03940C1009"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <terminationDt>2099-12-31</terminationDt>
+            <notionalAmts>
+              <notionalAmt amt="124165.00000000" curCd="USD"/>
+            </notionalAmts>
+            <delta>XXXX</delta>
+            <unrealizedAppr>-8691.55000000</unrealizedAppr>
+          </othDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Warner Bros Discovery Inc</name>
+        <lei>5493006ZCRFWKF6B1K26</lei>
+        <title>Warner Bros Discovery Inc</title>
+        <cusip>934423104</cusip>
+        <identifiers>
+          <isin value="US9344231041"/>
+        </identifiers>
+        <balance>1228451.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>33180461.51000000</valUSD>
+        <pctVal>3.926452564826</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>KalVista Pharmaceuticals Inc</name>
+        <lei>529900Q7IDA3WUGRZA51</lei>
+        <title>KalVista Pharmaceuticals Inc</title>
+        <cusip>483497103</cusip>
+        <identifiers>
+          <isin value="US4834971032"/>
+        </identifiers>
+        <balance>690618.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>18556905.66000000</valUSD>
+        <pctVal>2.195955285371</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Morgan Stanley &amp; Co. LLC</name>
+        <lei>9R7GPTSO7KV3UQJZQ078</lei>
+        <title>Long: UNPMSS    TRS USD R V 00MFEDL FEDL01 -40 BPS / Short: UNPMSS    TRS USD P E UNPMSS TRS P E</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Internal Identifier" value="UNPMSS"/>
+        </identifiers>
+        <balance>24469896.94000000</balance>
+        <units>OU</units>
+        <descOthUnits>Notional Amount</descOthUnits>
+        <curCd>USD</curCd>
+        <valUSD>-3831926.82000000</valUSD>
+        <pctVal>-0.45345598602</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <derivativeInfo>
+          <swapDeriv derivCat="SWP">
+            <counterparties>
+              <counterpartyName>Morgan Stanley &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>9R7GPTSO7KV3UQJZQ078</counterpartyLei>
+            </counterparties>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Union Pacific Corp.</issuerName>
+                <issueTitle>Union Pacific Corp.</issueTitle>
+                <identifiers>
+                  <cusip value="907818108"/>
+                  <isin value="US9078181081"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <swapFlag>Y</swapFlag>
+            <floatingRecDesc curCd="USD" fixedOrFloating="Floating" floatingRtIndex="Fed Funds Rate" floatingRtSpread="-0.40000000" pmntAmt="617250.49000000">
+              <rtResetTenors>
+                <rtResetTenor rateTenor="Day" rateTenorUnit="1" resetDt="Month" resetDtUnit="12"/>
+              </rtResetTenors>
+            </floatingRecDesc>
+            <otherPmntDesc fixedOrFloating="Other">equity-performance leg</otherPmntDesc>
+            <terminationDt>2027-05-06</terminationDt>
+            <upfrontPmnt>0.00000000</upfrontPmnt>
+            <pmntCurCd>USD</pmntCurCd>
+            <upfrontRcpt>0.00000000</upfrontRcpt>
+            <rcptCurCd>USD</rcptCurCd>
+            <notionalAmt>24469896.94000000</notionalAmt>
+            <curCd>USD</curCd>
+            <unrealizedAppr>-3831926.82000000</unrealizedAppr>
+          </swapDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Morgan Stanley &amp; Co. LLC</name>
+        <lei>9R7GPTSO7KV3UQJZQ078</lei>
+        <title>JANUS HENDERSON GROUP PLC</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Bloomberg Identifier" value="BBG01XYWSMS9"/>
+        </identifiers>
+        <balance>1543.00000000</balance>
+        <units>NC</units>
+        <curCd>USD</curCd>
+        <valUSD>0.00000000</valUSD>
+        <pctVal>0.000000</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>JE</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <derivativeInfo>
+          <optionSwaptionWarrantDeriv derivCat="OPT">
+            <counterparties>
+              <counterpartyName>Morgan Stanley &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>9R7GPTSO7KV3UQJZQ078</counterpartyLei>
+            </counterparties>
+            <putOrCall>Put</putOrCall>
+            <writtenOrPur>Purchased</writtenOrPur>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Janus Henderson Group PLC</issuerName>
+                <issueTitle>Janus Henderson Group PLC</issueTitle>
+                <identifiers>
+                  <isin value="JE00BYPZJM29"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <shareNo>100.00000000</shareNo>
+            <exercisePrice>45.00000000</exercisePrice>
+            <exercisePriceCurCd>USD</exercisePriceCurCd>
+            <expDt>2026-06-18</expDt>
+            <delta>XXXX</delta>
+            <unrealizedAppr>-41011.22000000</unrealizedAppr>
+          </optionSwaptionWarrantDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Endeavor Group Holdings Inc</name>
+        <lei>N/A</lei>
+        <title>Endeavor Group Holdings Inc</title>
+        <cusip>29260Y109</cusip>
+        <identifiers>
+          <isin value="US29260Y1091"/>
+        </identifiers>
+        <balance>1081507.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>33098887.97000000</valUSD>
+        <pctVal>3.916799455111</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>3</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Dominion Energy Inc</name>
+        <lei>ILUL7B6Z54MRYCF6H308</lei>
+        <title>Dominion Energy Inc</title>
+        <cusip>25746U109</cusip>
+        <identifiers>
+          <isin value="US25746U1097"/>
+        </identifiers>
+        <balance>185449.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>12413956.06000000</valUSD>
+        <pctVal>1.469021447960</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Catalyst Pharmaceuticals Inc</name>
+        <lei>5299004O0R5XXLA5H544</lei>
+        <title>Catalyst Pharmaceuticals Inc</title>
+        <cusip>14888U101</cusip>
+        <identifiers>
+          <isin value="US14888U1016"/>
+        </identifiers>
+        <balance>724150.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>22615204.50000000</valUSD>
+        <pctVal>2.676199295369</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Sila Realty Trust Inc</name>
+        <lei>549300HXH142HWKKSW59</lei>
+        <title>Sila Realty Trust Inc</title>
+        <cusip>146280508</cusip>
+        <identifiers>
+          <isin value="US1462805086"/>
+        </identifiers>
+        <balance>538112.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>16272506.88000000</valUSD>
+        <pctVal>1.925628019244</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerConditional desc="REIT" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>CONTRA BLUEPRINT MEDIC</name>
+        <lei>5299004CC60O9T5HVM83</lei>
+        <title>CONTRA BLUEPRINT MEDIC</title>
+        <cusip>096CVR048</cusip>
+        <identifiers>
+          <isin value="US096CVR0480"/>
+        </identifiers>
+        <balance>56349.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>28118.15000000</valUSD>
+        <pctVal>0.003327397424</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>Y</isRestrictedSec>
+
+        <fairValLevel>3</fairValLevel>
+        <derivativeInfo>
+          <othDeriv derivCat="OTH" othDesc="rights">
+            <counterparties>
+              <counterpartyName>N/A</counterpartyName>
+              <counterpartyLei>N/A</counterpartyLei>
+            </counterparties>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Blueprint Medicines Corp.</issuerName>
+                <issueTitle>Blueprint Medicines Corp.</issueTitle>
+                <identifiers>
+                  <cusip value="09627Y109"/>
+                  <isin value="US09627Y1091"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <terminationDt>2099-12-31</terminationDt>
+            <notionalAmts>
+              <notionalAmt amt="56349.00000000" curCd="USD"/>
+            </notionalAmts>
+            <delta>XXXX</delta>
+            <unrealizedAppr>2197.61000000</unrealizedAppr>
+          </othDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Public Storage</name>
+        <lei>254900GLQZAD4N7N5Q19</lei>
+        <title>Public Storage</title>
+        <cusip>74460D109</cusip>
+        <identifiers>
+          <isin value="US74460D1090"/>
+        </identifiers>
+        <balance>-61146.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>-18569428.74000000</valUSD>
+        <pctVal>-2.19743722014</pctVal>
+        <payoffProfile>Short</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerConditional desc="REIT" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>LiveRamp Holdings Inc</name>
+        <lei>254900GXS75LG1X7RF88</lei>
+        <title>LiveRamp Holdings Inc</title>
+        <cusip>53815P108</cusip>
+        <identifiers>
+          <isin value="US53815P1084"/>
+        </identifiers>
+        <balance>554210.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>20816127.60000000</valUSD>
+        <pctVal>2.463303217772</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Morgan Stanley &amp; Co. LLC</name>
+        <lei>9R7GPTSO7KV3UQJZQ078</lei>
+        <title>WBD SEP6 21.0 P FLEX OPTION</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Internal Identifier" value="ADI394272"/>
+        </identifiers>
+        <balance>569.00000000</balance>
+        <units>NC</units>
+        <curCd>USD</curCd>
+        <valUSD>23329.00000000</valUSD>
+        <pctVal>0.002760667203</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <derivativeInfo>
+          <optionSwaptionWarrantDeriv derivCat="OPT">
+            <counterparties>
+              <counterpartyName>Morgan Stanley &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>9R7GPTSO7KV3UQJZQ078</counterpartyLei>
+            </counterparties>
+            <putOrCall>Put</putOrCall>
+            <writtenOrPur>Purchased</writtenOrPur>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Warner Bros Discovery, Inc.</issuerName>
+                <issueTitle>Warner Bros Discovery, Inc.</issueTitle>
+                <identifiers>
+                  <cusip value="934423104"/>
+                  <isin value="US9344231041"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <shareNo>100.00000000</shareNo>
+            <exercisePrice>21.00000000</exercisePrice>
+            <exercisePriceCurCd>USD</exercisePriceCurCd>
+            <expDt>2026-09-18</expDt>
+            <delta>XXXX</delta>
+            <unrealizedAppr>-3132.35000000</unrealizedAppr>
+          </optionSwaptionWarrantDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Goldman Sachs &amp; Co. LLC</name>
+        <lei>FOR8UP27PHTHYVLBNG30</lei>
+        <title>ORGANON + CO</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Bloomberg Identifier" value="BBG021LBDY08"/>
+        </identifiers>
+        <balance>6141.00000000</balance>
+        <units>NC</units>
+        <curCd>USD</curCd>
+        <valUSD>61410.00000000</valUSD>
+        <pctVal>0.007267031289</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <derivativeInfo>
+          <optionSwaptionWarrantDeriv derivCat="OPT">
+            <counterparties>
+              <counterpartyName>Goldman Sachs &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>FOR8UP27PHTHYVLBNG30</counterpartyLei>
+            </counterparties>
+            <putOrCall>Put</putOrCall>
+            <writtenOrPur>Purchased</writtenOrPur>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Organon &amp; Co.</issuerName>
+                <issueTitle>Organon &amp; Co.</issueTitle>
+                <identifiers>
+                  <cusip value="68622V106"/>
+                  <isin value="US68622V1061"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <shareNo>100.00000000</shareNo>
+            <exercisePrice>11.00000000</exercisePrice>
+            <exercisePriceCurCd>USD</exercisePriceCurCd>
+            <expDt>2026-12-18</expDt>
+            <delta>XXXX</delta>
+            <unrealizedAppr>-102398.32000000</unrealizedAppr>
+          </optionSwaptionWarrantDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>CONTRA FLEXION THERAPE</name>
+        <lei>N/A</lei>
+        <title>CONTRA FLEXION THERAPE</title>
+        <cusip>339CVR011</cusip>
+        <identifiers>
+          <isin value="US339CVR0115"/>
+        </identifiers>
+        <balance>1411000.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>841802.60000000</valUSD>
+        <pctVal>0.099615792771</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>Y</isRestrictedSec>
+
+        <fairValLevel>3</fairValLevel>
+        <derivativeInfo>
+          <othDeriv derivCat="OTH" othDesc="rights">
+            <counterparties>
+              <counterpartyName>N/A</counterpartyName>
+              <counterpartyLei>N/A</counterpartyLei>
+            </counterparties>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Flexion Therapeutics, Inc.</issuerName>
+                <issueTitle>Flexion Therapeutics, Inc.</issueTitle>
+                <identifiers>
+                  <ticker value="FLXN"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <terminationDt>2099-12-31</terminationDt>
+            <notionalAmts>
+              <notionalAmt amt="1411000.00000000" curCd="USD"/>
+            </notionalAmts>
+            <delta>XXXX</delta>
+            <unrealizedAppr>-33017.40000000</unrealizedAppr>
+          </othDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Morgan Stanley &amp; Co. LLC</name>
+        <lei>9R7GPTSO7KV3UQJZQ078</lei>
+        <title>BANCO SANTANDER SA</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Bloomberg Identifier" value="BBG01XZ16Z74"/>
+        </identifiers>
+        <balance>2001.00000000</balance>
+        <units>NC</units>
+        <curCd>USD</curCd>
+        <valUSD>0.00000000</valUSD>
+        <pctVal>0.000000</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>ES</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <derivativeInfo>
+          <optionSwaptionWarrantDeriv derivCat="OPT">
+            <counterparties>
+              <counterpartyName>Morgan Stanley &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>9R7GPTSO7KV3UQJZQ078</counterpartyLei>
+            </counterparties>
+            <putOrCall>Call</putOrCall>
+            <writtenOrPur>Purchased</writtenOrPur>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Banco Santander SA</issuerName>
+                <issueTitle>Banco Santander SA</issueTitle>
+                <identifiers>
+                  <cusip value="05964H105"/>
+                  <isin value="US05964H1059"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <shareNo>100.00000000</shareNo>
+            <exercisePrice>14.00000000</exercisePrice>
+            <exercisePriceCurCd>USD</exercisePriceCurCd>
+            <expDt>2026-06-18</expDt>
+            <delta>XXXX</delta>
+            <unrealizedAppr>-83265.58000000</unrealizedAppr>
+          </optionSwaptionWarrantDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Caesars Entertainment Inc</name>
+        <lei>549300FA4CTCW903Y781</lei>
+        <title>Caesars Entertainment Inc</title>
+        <cusip>12769G100</cusip>
+        <identifiers>
+          <isin value="US12769G1004"/>
+        </identifiers>
+        <balance>721203.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>20950947.15000000</valUSD>
+        <pctVal>2.479257262526</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Morgan Stanley &amp; Co. LLC</name>
+        <lei>9R7GPTSO7KV3UQJZQ078</lei>
+        <title>PURCHASED USD / SOLD EUR</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Trade Identifier" value="26CIKBCF9FL"/>
+        </identifiers>
+        <balance>1.00000000</balance>
+        <units>NC</units>
+        <currencyConditional curCd="EUR" exchangeRt="0.85684164"/>
+        <valUSD>-101150.94000000</valUSD>
+        <pctVal>-0.01196982651</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DFE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>2</fairValLevel>
+        <derivativeInfo>
+          <fwdDeriv derivCat="FWD">
+            <counterparties>
+              <counterpartyName>Morgan Stanley &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>9R7GPTSO7KV3UQJZQ078</counterpartyLei>
+            </counterparties>
+            <amtCurSold>9731200.00000000</amtCurSold>
+            <curSold>EUR</curSold>
+            <amtCurPur>11255906.80000000</amtCurPur>
+            <curPur>USD</curPur>
+            <settlementDt>2026-06-15</settlementDt>
+            <unrealizedAppr>-101150.94000000</unrealizedAppr>
+          </fwdDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>CONTRA AKERO THERAPEUT</name>
+        <lei>549300SI3KG74LBE2955</lei>
+        <title>CONTRA AKERO THERAPEUT</title>
+        <cusip>009CVR044</cusip>
+        <identifiers>
+          <other otherDesc="Internal Identifier" value="009CVR044"/>
+        </identifiers>
+        <balance>197023.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>133955.94000000</valUSD>
+        <pctVal>0.015851848354</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>Y</isRestrictedSec>
+
+        <fairValLevel>3</fairValLevel>
+        <derivativeInfo>
+          <othDeriv derivCat="OTH" othDesc="rights">
+            <counterparties>
+              <counterpartyName>N/A</counterpartyName>
+              <counterpartyLei>N/A</counterpartyLei>
+            </counterparties>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Akero Therapeutics, Inc.</issuerName>
+                <issueTitle>Akero Therapeutics, Inc.</issueTitle>
+                <identifiers>
+                  <cusip value="00973Y108"/>
+                  <isin value="US00973Y1082"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <terminationDt>2099-12-31</terminationDt>
+            <notionalAmts>
+              <notionalAmt amt="197023.00000000" curCd="USD"/>
+            </notionalAmts>
+            <delta>XXXX</delta>
+            <unrealizedAppr>5890.99000000</unrealizedAppr>
+          </othDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Morgan Stanley &amp; Co. LLC</name>
+        <lei>9R7GPTSO7KV3UQJZQ078</lei>
+        <title>ELECTRONIC ARTS INC</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Bloomberg Identifier" value="BBG01SR8LHB7"/>
+        </identifiers>
+        <balance>1267.00000000</balance>
+        <units>NC</units>
+        <curCd>USD</curCd>
+        <valUSD>82355.00000000</valUSD>
+        <pctVal>0.009745584788</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <derivativeInfo>
+          <optionSwaptionWarrantDeriv derivCat="OPT">
+            <counterparties>
+              <counterpartyName>Morgan Stanley &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>9R7GPTSO7KV3UQJZQ078</counterpartyLei>
+            </counterparties>
+            <putOrCall>Put</putOrCall>
+            <writtenOrPur>Purchased</writtenOrPur>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Electronic Arts, Inc.</issuerName>
+                <issueTitle>Electronic Arts, Inc.</issueTitle>
+                <identifiers>
+                  <cusip value="285512109"/>
+                  <isin value="US2855121099"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <shareNo>100.00000000</shareNo>
+            <exercisePrice>200.00000000</exercisePrice>
+            <exercisePriceCurCd>USD</exercisePriceCurCd>
+            <expDt>2026-06-18</expDt>
+            <delta>XXXX</delta>
+            <unrealizedAppr>-513917.81000000</unrealizedAppr>
+          </optionSwaptionWarrantDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Boston Scientific Corp</name>
+        <lei>Y6ZDD9FP4P8JSSJMW954</lei>
+        <title>Boston Scientific Corp</title>
+        <cusip>101137107</cusip>
+        <identifiers>
+          <isin value="US1011371077"/>
+        </identifiers>
+        <balance>-98468.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>-4756989.08000000</valUSD>
+        <pctVal>-0.56292441768</pctVal>
+        <payoffProfile>Short</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Whitestone REIT</name>
+        <lei>N/A</lei>
+        <title>Whitestone REIT</title>
+        <cusip>966084204</cusip>
+        <identifiers>
+          <isin value="US9660842041"/>
+        </identifiers>
+        <balance>1079000.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>20587320.00000000</valUSD>
+        <pctVal>2.436226976304</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerConditional desc="REIT" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Axalta Coating Systems Ltd</name>
+        <lei>529900AGLPA40GV6H619</lei>
+        <title>Axalta Coating Systems Ltd</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <isin value="BMG0750C1082"/>
+        </identifiers>
+        <balance>175000.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>5384750.00000000</valUSD>
+        <pctVal>0.637211313111</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>BM</invCountry>
+
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Morgan Stanley &amp; Co. LLC</name>
+        <lei>9R7GPTSO7KV3UQJZQ078</lei>
+        <title>Long: KMBMSS    TRS USD R V 00MFEDL FEDL01 -40 BPS / Short: KMBMSS    TRS USD P E KMBMSS PAY EQUITY</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Internal Identifier" value="KMBMSS"/>
+        </identifiers>
+        <balance>1159986.44000000</balance>
+        <units>OU</units>
+        <descOthUnits>Notional Amount</descOthUnits>
+        <curCd>USD</curCd>
+        <valUSD>28119.24000000</valUSD>
+        <pctVal>0.003327526411</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <derivativeInfo>
+          <swapDeriv derivCat="SWP">
+            <counterparties>
+              <counterpartyName>Morgan Stanley &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>9R7GPTSO7KV3UQJZQ078</counterpartyLei>
+            </counterparties>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Kimberly-Clark Corp.</issuerName>
+                <issueTitle>Kimberly-Clark Corp.</issueTitle>
+                <identifiers>
+                  <cusip value="494368103"/>
+                  <isin value="US4943681035"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <swapFlag>Y</swapFlag>
+            <floatingRecDesc curCd="USD" fixedOrFloating="Floating" floatingRtIndex="Fed Funds Rate" floatingRtSpread="-0.40000000" pmntAmt="415.02000000">
+              <rtResetTenors>
+                <rtResetTenor rateTenor="Day" rateTenorUnit="1" resetDt="Day" resetDtUnit="190"/>
+              </rtResetTenors>
+            </floatingRecDesc>
+            <otherPmntDesc fixedOrFloating="Other">equity-performance leg</otherPmntDesc>
+            <terminationDt>2026-12-04</terminationDt>
+            <upfrontPmnt>0.00000000</upfrontPmnt>
+            <pmntCurCd>USD</pmntCurCd>
+            <upfrontRcpt>0.00000000</upfrontRcpt>
+            <rcptCurCd>USD</rcptCurCd>
+            <notionalAmt>1159986.44000000</notionalAmt>
+            <curCd>USD</curCd>
+            <unrealizedAppr>28119.24000000</unrealizedAppr>
+          </swapDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Morgan Stanley &amp; Co. LLC</name>
+        <lei>9R7GPTSO7KV3UQJZQ078</lei>
+        <title>Long: SANMSS    TRS USD R V 01MFEDL FEDL01-40 BPS / Short: SANMSS    TRS USD P E PAY EQUITY</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Internal Identifier" value="SANMSS"/>
+        </identifiers>
+        <balance>9100043.73000000</balance>
+        <units>OU</units>
+        <descOthUnits>Notional Amount</descOthUnits>
+        <curCd>USD</curCd>
+        <valUSD>-309114.99000000</valUSD>
+        <pctVal>-0.03657951969</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <derivativeInfo>
+          <swapDeriv derivCat="SWP">
+            <counterparties>
+              <counterpartyName>Morgan Stanley &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>9R7GPTSO7KV3UQJZQ078</counterpartyLei>
+            </counterparties>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Banco Santander SA</issuerName>
+                <issueTitle>Banco Santander SA</issueTitle>
+                <identifiers>
+                  <cusip value="05964H105"/>
+                  <isin value="US05964H1059"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <swapFlag>Y</swapFlag>
+            <floatingRecDesc curCd="USD" fixedOrFloating="Floating" floatingRtIndex="Fed Funds Rate" floatingRtSpread="-0.40000000" pmntAmt="26119.66000000">
+              <rtResetTenors>
+                <rtResetTenor rateTenor="Day" rateTenorUnit="1" resetDt="Day" resetDtUnit="12"/>
+              </rtResetTenors>
+            </floatingRecDesc>
+            <otherPmntDesc fixedOrFloating="Other">equity-performance leg</otherPmntDesc>
+            <terminationDt>2027-05-06</terminationDt>
+            <upfrontPmnt>0.00000000</upfrontPmnt>
+            <pmntCurCd>USD</pmntCurCd>
+            <upfrontRcpt>0.00000000</upfrontRcpt>
+            <rcptCurCd>USD</rcptCurCd>
+            <notionalAmt>9100043.73000000</notionalAmt>
+            <curCd>USD</curCd>
+            <unrealizedAppr>-309114.99000000</unrealizedAppr>
+          </swapDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>MS PRIME BROKER ZAR</name>
+        <lei>N/A</lei>
+        <title>MS PRIME BROKER ZAR</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Internal Identifier" value="976VYW906"/>
+        </identifiers>
+        <balance>10.00000000</balance>
+        <units>NS</units>
+        <currencyConditional curCd="ZAR" exchangeRt="16.21500000"/>
+        <valUSD>0.62000000</valUSD>
+        <pctVal>0.000000073368</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>STIV</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>ZA</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Goldman Sachs &amp; Co. LLC</name>
+        <lei>FOR8UP27PHTHYVLBNG30</lei>
+        <title>KALVISTA PHARMACEUTICALS INC</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Bloomberg Identifier" value="BBG01ZM551Q9"/>
+        </identifiers>
+        <balance>5672.00000000</balance>
+        <units>NC</units>
+        <curCd>USD</curCd>
+        <valUSD>0.00000000</valUSD>
+        <pctVal>0.000000</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <derivativeInfo>
+          <optionSwaptionWarrantDeriv derivCat="OPT">
+            <counterparties>
+              <counterpartyName>Goldman Sachs &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>FOR8UP27PHTHYVLBNG30</counterpartyLei>
+            </counterparties>
+            <putOrCall>Put</putOrCall>
+            <writtenOrPur>Purchased</writtenOrPur>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>KalVista Pharmaceuticals, Inc.</issuerName>
+                <issueTitle>KalVista Pharmaceuticals, Inc.</issueTitle>
+                <identifiers>
+                  <cusip value="483497103"/>
+                  <isin value="US4834971032"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <shareNo>100.00000000</shareNo>
+            <exercisePrice>20.00000000</exercisePrice>
+            <exercisePriceCurCd>USD</exercisePriceCurCd>
+            <expDt>2026-09-18</expDt>
+            <delta>XXXX</delta>
+            <unrealizedAppr>-80528.16000000</unrealizedAppr>
+          </optionSwaptionWarrantDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Kennedy-Wilson Holdings Inc</name>
+        <lei>549300MOI1T78144X610</lei>
+        <title>Kennedy-Wilson Holdings Inc</title>
+        <cusip>489398107</cusip>
+        <identifiers>
+          <isin value="US4893981070"/>
+        </identifiers>
+        <balance>738700.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>8133087.00000000</valUSD>
+        <pctVal>0.962439304874</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>CONTRA ABIOMED INC</name>
+        <lei>N/A</lei>
+        <title>CONTRA ABIOMED INC</title>
+        <cusip>003CVR016</cusip>
+        <identifiers>
+          <isin value="US003CVR0169"/>
+        </identifiers>
+        <balance>163650.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>261840.00000000</valUSD>
+        <pctVal>0.030985172983</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>Y</isRestrictedSec>
+
+        <fairValLevel>3</fairValLevel>
+        <derivativeInfo>
+          <othDeriv derivCat="OTH" othDesc="rights">
+            <counterparties>
+              <counterpartyName>N/A</counterpartyName>
+              <counterpartyLei>N/A</counterpartyLei>
+            </counterparties>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>ABIOMED Inc.</issuerName>
+                <issueTitle>ABIOMED Inc.</issueTitle>
+                <identifiers>
+                  <cusip value="003654100"/>
+                  <isin value="US0036541003"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <terminationDt>2099-12-31</terminationDt>
+            <notionalAmts>
+              <notionalAmt amt="163650.00000000" curCd="USD"/>
+            </notionalAmts>
+            <delta>XXXX</delta>
+            <unrealizedAppr>94917.00000000</unrealizedAppr>
+          </othDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Morgan Stanley &amp; Co. LLC</name>
+        <lei>9R7GPTSO7KV3UQJZQ078</lei>
+        <title>PURCHASED USD / SOLD GBP</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Trade Identifier" value="26CTKBCGKLH"/>
+        </identifiers>
+        <balance>1.00000000</balance>
+        <units>NC</units>
+        <currencyConditional curCd="GBP" exchangeRt="0.74257587"/>
+        <valUSD>-27695.53000000</valUSD>
+        <pctVal>-0.00327738614</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DFE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>2</fairValLevel>
+        <derivativeInfo>
+          <fwdDeriv derivCat="FWD">
+            <counterparties>
+              <counterpartyName>Morgan Stanley &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>9R7GPTSO7KV3UQJZQ078</counterpartyLei>
+            </counterparties>
+            <amtCurSold>1361700.00000000</amtCurSold>
+            <curSold>GBP</curSold>
+            <amtCurPur>1806056.48000000</amtCurPur>
+            <curPur>USD</curPur>
+            <settlementDt>2026-06-15</settlementDt>
+            <unrealizedAppr>-27695.53000000</unrealizedAppr>
+          </fwdDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Norfolk Southern Corp</name>
+        <lei>54930036C8MWP850MI84</lei>
+        <title>Norfolk Southern Corp</title>
+        <cusip>655844108</cusip>
+        <identifiers>
+          <isin value="US6558441084"/>
+        </identifiers>
+        <balance>118947.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>36274077.12000000</valUSD>
+        <pctVal>4.292539544744</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Penumbra Inc</name>
+        <lei>549300RGE06P3ECANU72</lei>
+        <title>Penumbra Inc</title>
+        <cusip>70975L107</cusip>
+        <identifiers>
+          <isin value="US70975L1070"/>
+        </identifiers>
+        <balance>95102.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>30270966.60000000</valUSD>
+        <pctVal>3.582153744622</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Morgan Stanley &amp; Co. LLC</name>
+        <lei>9R7GPTSO7KV3UQJZQ078</lei>
+        <title>PURCHASED GBP / SOLD USD</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Trade Identifier" value="26DQKBCF6RH"/>
+        </identifiers>
+        <balance>1.00000000</balance>
+        <units>NC</units>
+        <currencyConditional curCd="GBP" exchangeRt="0.74257587"/>
+        <valUSD>-1351.73000000</valUSD>
+        <pctVal>-0.00015995870</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DFE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>GB</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>2</fairValLevel>
+        <derivativeInfo>
+          <fwdDeriv derivCat="FWD">
+            <counterparties>
+              <counterpartyName>Morgan Stanley &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>9R7GPTSO7KV3UQJZQ078</counterpartyLei>
+            </counterparties>
+            <amtCurSold>735687.46000000</amtCurSold>
+            <curSold>USD</curSold>
+            <amtCurPur>545300.00000000</amtCurPur>
+            <curPur>GBP</curPur>
+            <settlementDt>2026-06-15</settlementDt>
+            <unrealizedAppr>-1351.73000000</unrealizedAppr>
+          </fwdDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Morgan Stanley &amp; Co. LLC</name>
+        <lei>9R7GPTSO7KV3UQJZQ078</lei>
+        <title>PURCHASED USD / SOLD GBP</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Trade Identifier" value="26DLKBCHMX0"/>
+        </identifiers>
+        <balance>1.00000000</balance>
+        <units>NC</units>
+        <currencyConditional curCd="GBP" exchangeRt="0.74257587"/>
+        <valUSD>10651.73000000</valUSD>
+        <pctVal>0.001260486161</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DFE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>2</fairValLevel>
+        <derivativeInfo>
+          <fwdDeriv derivCat="FWD">
+            <counterparties>
+              <counterpartyName>Morgan Stanley &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>9R7GPTSO7KV3UQJZQ078</counterpartyLei>
+            </counterparties>
+            <amtCurSold>1600400.00000000</amtCurSold>
+            <curSold>GBP</curSold>
+            <amtCurPur>2165852.37000000</amtCurPur>
+            <curPur>USD</curPur>
+            <settlementDt>2026-06-15</settlementDt>
+            <unrealizedAppr>10651.73000000</unrealizedAppr>
+          </fwdDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Avanos Medical Inc</name>
+        <lei>549300YCXWOM7NEWMQ58</lei>
+        <title>Avanos Medical Inc</title>
+        <cusip>05350V106</cusip>
+        <identifiers>
+          <isin value="US05350V1061"/>
+        </identifiers>
+        <balance>496890.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>12322872.00000000</valUSD>
+        <pctVal>1.458242898636</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>CONTRA ALBIREO PHARMA</name>
+        <lei>549300835H8LC7O8VC29</lei>
+        <title>CONTRA ALBIREO PHARMA</title>
+        <cusip>013CVR022</cusip>
+        <identifiers>
+          <other otherDesc="Internal Identifier" value="013CVR022"/>
+        </identifiers>
+        <balance>313065.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>916497.79000000</valUSD>
+        <pctVal>0.108454944097</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>Y</isRestrictedSec>
+
+        <fairValLevel>3</fairValLevel>
+        <derivativeInfo>
+          <othDeriv derivCat="OTH" othDesc="rights">
+            <counterparties>
+              <counterpartyName>N/A</counterpartyName>
+              <counterpartyLei>N/A</counterpartyLei>
+            </counterparties>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Albireo Pharma, Inc.</issuerName>
+                <issueTitle>Albireo Pharma, Inc.</issueTitle>
+                <identifiers>
+                  <cusip value="01345P106"/>
+                  <isin value="US01345P1066"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <terminationDt>2099-12-31</terminationDt>
+            <notionalAmts>
+              <notionalAmt amt="313065.00000000" curCd="USD"/>
+            </notionalAmts>
+            <delta>XXXX</delta>
+            <unrealizedAppr>243408.04000000</unrealizedAppr>
+          </othDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>XOMA Royalty Corp</name>
+        <lei>N/A</lei>
+        <title>XOMA Royalty Corp</title>
+        <cusip>98419J206</cusip>
+        <identifiers>
+          <isin value="US98419J2069"/>
+        </identifiers>
+        <balance>198676.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>8286775.96000000</valUSD>
+        <pctVal>0.980626285516</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Goldman Sachs &amp; Co. LLC</name>
+        <lei>FOR8UP27PHTHYVLBNG30</lei>
+        <title>LIVERAMP HOLDINGS INC</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Bloomberg Identifier" value="BBG02135G887"/>
+        </identifiers>
+        <balance>249.00000000</balance>
+        <units>NC</units>
+        <curCd>USD</curCd>
+        <valUSD>12450.00000000</valUSD>
+        <pctVal>0.001473286753</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <derivativeInfo>
+          <optionSwaptionWarrantDeriv derivCat="OPT">
+            <counterparties>
+              <counterpartyName>Goldman Sachs &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>FOR8UP27PHTHYVLBNG30</counterpartyLei>
+            </counterparties>
+            <putOrCall>Put</putOrCall>
+            <writtenOrPur>Purchased</writtenOrPur>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>LiveRamp Holdings, Inc.</issuerName>
+                <issueTitle>LiveRamp Holdings, Inc.</issueTitle>
+                <identifiers>
+                  <cusip value="53815P108"/>
+                  <isin value="US53815P1084"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <shareNo>100.00000000</shareNo>
+            <exercisePrice>35.00000000</exercisePrice>
+            <exercisePriceCurCd>USD</exercisePriceCurCd>
+            <expDt>2026-11-20</expDt>
+            <delta>XXXX</delta>
+            <unrealizedAppr>4429.32000000</unrealizedAppr>
+          </optionSwaptionWarrantDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Beazley PLC</name>
+        <lei>213800VTOMUWD41GIT12</lei>
+        <title>Beazley PLC</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <isin value="GB00BYQ0JC66"/>
+        </identifiers>
+        <balance>473000.00000000</balance>
+        <units>NS</units>
+        <currencyConditional curCd="GBP" exchangeRt="0.74255600"/>
+        <valUSD>8159829.02000000</valUSD>
+        <pctVal>0.965603856187</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>GB</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>CONTRA AVADEL PHARMACE</name>
+        <lei>549300E27PTSG2RHC762</lei>
+        <title>CONTRA AVADEL PHARMACE</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <isin value="USG29CVR0199"/>
+        </identifiers>
+        <balance>957437.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>630376.52000000</valUSD>
+        <pctVal>0.074596415815</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>IE</invCountry>
+        <isRestrictedSec>Y</isRestrictedSec>
+
+        <fairValLevel>3</fairValLevel>
+        <derivativeInfo>
+          <othDeriv derivCat="OTH" othDesc="rights">
+            <counterparties>
+              <counterpartyName>N/A</counterpartyName>
+              <counterpartyLei>N/A</counterpartyLei>
+            </counterparties>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Avadel Pharmaceuticals PLC</issuerName>
+                <issueTitle>Avadel Pharmaceuticals PLC</issueTitle>
+                <identifiers>
+                  <isin value="IE00BDGMC594"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <terminationDt>2099-12-31</terminationDt>
+            <notionalAmts>
+              <notionalAmt amt="957437.00000000" curCd="USD"/>
+            </notionalAmts>
+            <delta>XXXX</delta>
+            <unrealizedAppr>17616.84000000</unrealizedAppr>
+          </othDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>CONTRA WALGREENS BOOTS</name>
+        <lei>549300RPTUOIXG4LIH86</lei>
+        <title>CONTRA WALGREENS BOOTS</title>
+        <cusip>931CVR013</cusip>
+        <identifiers>
+          <isin value="US931CVR0133"/>
+        </identifiers>
+        <balance>205000.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>116706.50000000</valUSD>
+        <pctVal>0.013810613698</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>Y</isRestrictedSec>
+
+        <fairValLevel>3</fairValLevel>
+        <derivativeInfo>
+          <othDeriv derivCat="OTH" othDesc="rights">
+            <counterparties>
+              <counterpartyName>N/A</counterpartyName>
+              <counterpartyLei>N/A</counterpartyLei>
+            </counterparties>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Walgreens Boots Alliance, Inc.</issuerName>
+                <issueTitle>Walgreens Boots Alliance, Inc.</issueTitle>
+                <identifiers>
+                  <cusip value="931427108"/>
+                  <isin value="US9314271084"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <terminationDt>2099-12-31</terminationDt>
+            <notionalAmts>
+              <notionalAmt amt="205000.00000000" curCd="USD"/>
+            </notionalAmts>
+            <delta>XXXX</delta>
+            <unrealizedAppr>8056.50000000</unrealizedAppr>
+          </othDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>ESC PIVOTAL SOFTWARE I</name>
+        <lei>N/A</lei>
+        <title>ESC PIVOTAL SOFTWARE I</title>
+        <cusip>725ESC016</cusip>
+        <identifiers>
+          <other otherDesc="Internal Identifier" value="725ESC016"/>
+        </identifiers>
+        <balance>319502.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>0.00000000</valUSD>
+        <pctVal>0.000000</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>3</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Water Island Event Driven Fund</name>
+        <lei>71ZPS0ACY0O0VMTK8636</lei>
+        <title>Water Island Event Driven Fund</title>
+        <cusip>03875R403</cusip>
+        <identifiers>
+          <isin value="US03875R4039"/>
+        </identifiers>
+        <balance>2088886.51000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>27259968.93000000</valUSD>
+        <pctVal>3.225843464836</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>RF</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Centessa Pharmaceuticals PLC</name>
+        <lei>213800GIDAARDSKOI827</lei>
+        <title>Centessa Pharmaceuticals PLC</title>
+        <cusip>152309100</cusip>
+        <identifiers>
+          <isin value="US1523091007"/>
+        </identifiers>
+        <balance>518600.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>20619536.00000000</valUSD>
+        <pctVal>2.440039298076</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>GB</invCountry>
+
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Morgan Stanley &amp; Co. LLC</name>
+        <lei>9R7GPTSO7KV3UQJZQ078</lei>
+        <title>PURCHASED USD / SOLD GBP</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Trade Identifier" value="26CVKBCPWSS"/>
+        </identifiers>
+        <balance>1.00000000</balance>
+        <units>NC</units>
+        <currencyConditional curCd="GBP" exchangeRt="0.74257587"/>
+        <valUSD>-31076.49000000</valUSD>
+        <pctVal>-0.00367747639</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DFE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>2</fairValLevel>
+        <derivativeInfo>
+          <fwdDeriv derivCat="FWD">
+            <counterparties>
+              <counterpartyName>Morgan Stanley &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>9R7GPTSO7KV3UQJZQ078</counterpartyLei>
+            </counterparties>
+            <amtCurSold>1361700.00000000</amtCurSold>
+            <curSold>GBP</curSold>
+            <amtCurPur>1802675.52000000</amtCurPur>
+            <curPur>USD</curPur>
+            <settlementDt>2026-06-15</settlementDt>
+            <unrealizedAppr>-31076.49000000</unrealizedAppr>
+          </fwdDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Skechers USA Inc</name>
+        <lei>529900D2R54KZPA4XR56</lei>
+        <title>Skechers USA Inc</title>
+        <cusip>830566105</cusip>
+        <identifiers>
+          <isin value="US8305661055"/>
+        </identifiers>
+        <balance>259875.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>4259351.25000000</valUSD>
+        <pctVal>0.504035805379</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>3</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Janus Henderson Group PLC</name>
+        <lei>2138009WPYMWJN3RVF44</lei>
+        <title>Janus Henderson Group PLC</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <isin value="JE00BYPZJM29"/>
+        </identifiers>
+        <balance>771031.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>39870013.01000000</valUSD>
+        <pctVal>4.718069240706</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>JE</invCountry>
+
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>CONTRA APELLIS PHARMAC</name>
+        <lei>254900HS0ZFRXXSB9D42</lei>
+        <title>CONTRA APELLIS PHARMAC</title>
+        <cusip>037CVR016</cusip>
+        <identifiers>
+          <other otherDesc="Internal Identifier" value="037CVR016"/>
+        </identifiers>
+        <balance>199800.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>6013.98000000</valUSD>
+        <pctVal>0.000711672054</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>Y</isRestrictedSec>
+
+        <fairValLevel>3</fairValLevel>
+        <derivativeInfo>
+          <othDeriv derivCat="OTH" othDesc="rights">
+            <counterparties>
+              <counterpartyName>N/A</counterpartyName>
+              <counterpartyLei>N/A</counterpartyLei>
+            </counterparties>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Apellis Pharmaceuticals, Inc.</issuerName>
+                <issueTitle>Apellis Pharmaceuticals, Inc.</issueTitle>
+                <identifiers>
+                  <cusip value="03753U106"/>
+                  <isin value="US03753U1060"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <terminationDt>2099-12-31</terminationDt>
+            <notionalAmts>
+              <notionalAmt amt="199800.00000000" curCd="USD"/>
+            </notionalAmts>
+            <delta>XXXX</delta>
+            <unrealizedAppr>19.98000000</unrealizedAppr>
+          </othDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Morgan Stanley &amp; Co. LLC</name>
+        <lei>9R7GPTSO7KV3UQJZQ078</lei>
+        <title>BANCO SANTANDER SA</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Bloomberg Identifier" value="BBG01XZ11P44"/>
+        </identifiers>
+        <balance>2002.00000000</balance>
+        <units>NC</units>
+        <curCd>USD</curCd>
+        <valUSD>26026.00000000</valUSD>
+        <pctVal>0.003079820165</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>ES</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <derivativeInfo>
+          <optionSwaptionWarrantDeriv derivCat="OPT">
+            <counterparties>
+              <counterpartyName>Morgan Stanley &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>9R7GPTSO7KV3UQJZQ078</counterpartyLei>
+            </counterparties>
+            <putOrCall>Call</putOrCall>
+            <writtenOrPur>Purchased</writtenOrPur>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Banco Santander SA</issuerName>
+                <issueTitle>Banco Santander SA</issueTitle>
+                <identifiers>
+                  <cusip value="05964H105"/>
+                  <isin value="US05964H1059"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <shareNo>100.00000000</shareNo>
+            <exercisePrice>13.00000000</exercisePrice>
+            <exercisePriceCurCd>USD</exercisePriceCurCd>
+            <expDt>2026-06-18</expDt>
+            <delta>XXXX</delta>
+            <unrealizedAppr>-120186.67000000</unrealizedAppr>
+          </optionSwaptionWarrantDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Morgan Stanley &amp; Co. LLC</name>
+        <lei>9R7GPTSO7KV3UQJZQ078</lei>
+        <title>PURCHASED USD / SOLD GBP</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Trade Identifier" value="26CSKBCFG6R"/>
+        </identifiers>
+        <balance>1.00000000</balance>
+        <units>NC</units>
+        <currencyConditional curCd="GBP" exchangeRt="0.74257587"/>
+        <valUSD>-18118.01000000</valUSD>
+        <pctVal>-0.00214401800</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DFE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>2</fairValLevel>
+        <derivativeInfo>
+          <fwdDeriv derivCat="FWD">
+            <counterparties>
+              <counterpartyName>Morgan Stanley &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>9R7GPTSO7KV3UQJZQ078</counterpartyLei>
+            </counterparties>
+            <amtCurSold>1361700.00000000</amtCurSold>
+            <curSold>GBP</curSold>
+            <amtCurPur>1815634.00000000</amtCurPur>
+            <curPur>USD</curPur>
+            <settlementDt>2026-06-15</settlementDt>
+            <unrealizedAppr>-18118.01000000</unrealizedAppr>
+          </fwdDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Schroders PLC</name>
+        <lei>2138001YYBULX5SZ2H24</lei>
+        <title>Schroders PLC</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <isin value="GB00BP9LHF23"/>
+        </identifiers>
+        <balance>3635813.00000000</balance>
+        <units>NS</units>
+        <currencyConditional curCd="GBP" exchangeRt="0.74255600"/>
+        <valUSD>28594675.58000000</valUSD>
+        <pctVal>3.383787691971</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>GB</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Goldman Sachs &amp; Co. LLC</name>
+        <lei>FOR8UP27PHTHYVLBNG30</lei>
+        <title>CENTESSA PHARMACEUTICALS PLC</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Bloomberg Identifier" value="BBG01YMJ9PZ5"/>
+        </identifiers>
+        <balance>3890.00000000</balance>
+        <units>NC</units>
+        <curCd>USD</curCd>
+        <valUSD>19450.00000000</valUSD>
+        <pctVal>0.002301640752</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>GB</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <derivativeInfo>
+          <optionSwaptionWarrantDeriv derivCat="OPT">
+            <counterparties>
+              <counterpartyName>Goldman Sachs &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>FOR8UP27PHTHYVLBNG30</counterpartyLei>
+            </counterparties>
+            <putOrCall>Put</putOrCall>
+            <writtenOrPur>Purchased</writtenOrPur>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Centessa Pharmaceuticals PLC</issuerName>
+                <issueTitle>Centessa Pharmaceuticals PLC</issueTitle>
+                <identifiers>
+                  <cusip value="152309100"/>
+                  <isin value="US1523091007"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <shareNo>100.00000000</shareNo>
+            <exercisePrice>35.00000000</exercisePrice>
+            <exercisePriceCurCd>USD</exercisePriceCurCd>
+            <expDt>2026-07-17</expDt>
+            <delta>XXXX</delta>
+            <unrealizedAppr>-115154.79000000</unrealizedAppr>
+          </optionSwaptionWarrantDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Organon &amp; Co</name>
+        <lei>549300AMCKY57OK2CO56</lei>
+        <title>Organon &amp; Co</title>
+        <cusip>68622V106</cusip>
+        <identifiers>
+          <isin value="US68622V1061"/>
+        </identifiers>
+        <balance>613857.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>8188852.38000000</valUSD>
+        <pctVal>0.969038372800</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>TXNM Energy Inc</name>
+        <lei>5493003JOBJGLZSDDQ28</lei>
+        <title>TXNM Energy Inc</title>
+        <cusip>69349H107</cusip>
+        <identifiers>
+          <isin value="US69349H1077"/>
+        </identifiers>
+        <balance>595506.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>35259910.26000000</valUSD>
+        <pctVal>4.172526805698</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Kenvue Inc</name>
+        <lei>5493008HSF8L4M2LIJ82</lei>
+        <title>Kenvue Inc</title>
+        <cusip>49177J102</cusip>
+        <identifiers>
+          <isin value="US49177J1025"/>
+        </identifiers>
+        <balance>283756.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>4903303.68000000</valUSD>
+        <pctVal>0.580238743956</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>CONTRA METSERA INC</name>
+        <lei>N/A</lei>
+        <title>CONTRA METSERA INC</title>
+        <cusip>592CVR013</cusip>
+        <identifiers>
+          <other otherDesc="Internal Identifier" value="592CVR013"/>
+        </identifiers>
+        <balance>164636.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>849455.91000000</valUSD>
+        <pctVal>0.100521457048</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>Y</isRestrictedSec>
+
+        <fairValLevel>3</fairValLevel>
+        <derivativeInfo>
+          <othDeriv derivCat="OTH" othDesc="rights">
+            <counterparties>
+              <counterpartyName>N/A</counterpartyName>
+              <counterpartyLei>N/A</counterpartyLei>
+            </counterparties>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Metsera, Inc.</issuerName>
+                <issueTitle>Metsera, Inc.</issueTitle>
+                <identifiers>
+                  <cusip value="59267L107"/>
+                  <isin value="US59267L1070"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <terminationDt>2099-12-31</terminationDt>
+            <notionalAmts>
+              <notionalAmt amt="164636.00000000" curCd="USD"/>
+            </notionalAmts>
+            <delta>XXXX</delta>
+            <unrealizedAppr>42739.51000000</unrealizedAppr>
+          </othDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Morgan Stanley &amp; Co. LLC</name>
+        <lei>9R7GPTSO7KV3UQJZQ078</lei>
+        <title>PURCHASED EUR / SOLD USD</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Trade Identifier" value="26DBKBCGP45"/>
+        </identifiers>
+        <balance>1.00000000</balance>
+        <units>NC</units>
+        <currencyConditional curCd="EUR" exchangeRt="0.85684164"/>
+        <valUSD>85436.03000000</valUSD>
+        <pctVal>0.010110182434</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DFE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>XX</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>2</fairValLevel>
+        <derivativeInfo>
+          <fwdDeriv derivCat="FWD">
+            <counterparties>
+              <counterpartyName>Morgan Stanley &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>9R7GPTSO7KV3UQJZQ078</counterpartyLei>
+            </counterparties>
+            <amtCurSold>11271621.71000000</amtCurSold>
+            <curSold>USD</curSold>
+            <amtCurPur>9731200.00000000</amtCurPur>
+            <curPur>EUR</curPur>
+            <settlementDt>2026-06-15</settlementDt>
+            <unrealizedAppr>85436.03000000</unrealizedAppr>
+          </fwdDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>CONTRA CONCERT PHARMAC</name>
+        <lei>529900PYI5BSGQNATP82</lei>
+        <title>CONTRA CONCERT PHARMAC</title>
+        <cusip>206CVR011</cusip>
+        <identifiers>
+          <other otherDesc="Internal Identifier" value="206CVR011"/>
+        </identifiers>
+        <balance>1669338.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>840344.75000000</valUSD>
+        <pctVal>0.099443276217</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>Y</isRestrictedSec>
+
+        <fairValLevel>3</fairValLevel>
+        <derivativeInfo>
+          <othDeriv derivCat="OTH" othDesc="rights">
+            <counterparties>
+              <counterpartyName>N/A</counterpartyName>
+              <counterpartyLei>N/A</counterpartyLei>
+            </counterparties>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Concert Pharmaceuticals, Inc.</issuerName>
+                <issueTitle>Concert Pharmaceuticals, Inc.</issueTitle>
+                <identifiers>
+                  <cusip value="206022105"/>
+                  <isin value="US2060221056"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <terminationDt>2099-12-31</terminationDt>
+            <notionalAmts>
+              <notionalAmt amt="1669338.00000000" curCd="USD"/>
+            </notionalAmts>
+            <delta>XXXX</delta>
+            <unrealizedAppr>222689.69000000</unrealizedAppr>
+          </othDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Morgan Stanley &amp; Co. LLC</name>
+        <lei>549300BI6Y5SI6BYPB26</lei>
+        <title>Morgan Stanley Institutional Liquidity Funds - Government Portfolio</title>
+        <cusip>61747C707</cusip>
+        <identifiers>
+          <isin value="US61747C7074"/>
+        </identifiers>
+        <balance>66928207.73000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>66928207.73000000</valUSD>
+        <pctVal>7.920035495030</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>STIV</assetCat>
+        <issuerCat>RF</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>CONTRA REGULUS THERAPE</name>
+        <lei>N/A</lei>
+        <title>CONTRA REGULUS THERAPE</title>
+        <cusip>759CVR012</cusip>
+        <identifiers>
+          <isin value="US759CVR0124"/>
+        </identifiers>
+        <balance>500000.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>633650.00000000</valUSD>
+        <pctVal>0.074983787279</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>Y</isRestrictedSec>
+
+        <fairValLevel>3</fairValLevel>
+        <derivativeInfo>
+          <othDeriv derivCat="OTH" othDesc="rights">
+            <counterparties>
+              <counterpartyName>N/A</counterpartyName>
+              <counterpartyLei>N/A</counterpartyLei>
+            </counterparties>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Regulus Therapeutics, Inc.</issuerName>
+                <issueTitle>Regulus Therapeutics, Inc.</issueTitle>
+                <identifiers>
+                  <ticker value="RGLS"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <terminationDt>2099-12-31</terminationDt>
+            <notionalAmts>
+              <notionalAmt amt="500000.00000000" curCd="USD"/>
+            </notionalAmts>
+            <delta>XXXX</delta>
+            <unrealizedAppr>53650.00000000</unrealizedAppr>
+          </othDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Stellar Bancorp Inc</name>
+        <lei>54930070P8Z0WHFBB536</lei>
+        <title>Stellar Bancorp Inc</title>
+        <cusip>858927106</cusip>
+        <identifiers>
+          <isin value="US8589271068"/>
+        </identifiers>
+        <balance>349378.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>13045774.52000000</valUSD>
+        <pctVal>1.543788497600</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Bristol-Myers Squibb Co</name>
+        <lei>HLYYNH7UQUORYSJQCN42</lei>
+        <title>Bristol-Myers Squibb Co</title>
+        <cusip>110122157</cusip>
+        <identifiers>
+          <isin value="US1101221570"/>
+        </identifiers>
+        <balance>857631.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>964834.88000000</valUSD>
+        <pctVal>0.114174975778</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>Y</isRestrictedSec>
+
+        <fairValLevel>3</fairValLevel>
+        <derivativeInfo>
+          <othDeriv derivCat="OTH" othDesc="rights">
+            <counterparties>
+              <counterpartyName>N/A</counterpartyName>
+              <counterpartyLei>N/A</counterpartyLei>
+            </counterparties>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Bristol-Myers Squibb Co</issuerName>
+                <issueTitle>Bristol-Myers Squibb Co</issueTitle>
+                <identifiers>
+                  <cusip value="110122108"/>
+                  <isin value="US1101221083"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <terminationDt>2021-03-31</terminationDt>
+            <notionalAmts>
+              <notionalAmt amt="857631.00000000" curCd="USD"/>
+            </notionalAmts>
+            <delta>XXXX</delta>
+            <unrealizedAppr>-220951.69000000</unrealizedAppr>
+          </othDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>National Storage Affiliates Trust</name>
+        <lei>529900FS06O8GOYNR108</lei>
+        <title>National Storage Affiliates Trust</title>
+        <cusip>637870106</cusip>
+        <identifiers>
+          <isin value="US6378701063"/>
+        </identifiers>
+        <balance>437104.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>18642485.60000000</valUSD>
+        <pctVal>2.206082497580</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerConditional desc="REIT" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>State Street Global Advisors</name>
+        <lei>549300BZ5TGIFZUZDZ37</lei>
+        <title>State Street Institutional US Government Money Market Fund</title>
+        <cusip>857492706</cusip>
+        <identifiers>
+          <isin value="US8574927062"/>
+        </identifiers>
+        <balance>66928207.75000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>66928207.75000000</valUSD>
+        <pctVal>7.920035497397</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>STIV</assetCat>
+        <issuerCat>RF</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Goldman Sachs &amp; Co. LLC</name>
+        <lei>FOR8UP27PHTHYVLBNG30</lei>
+        <title>APELLIS PHARMACEUTICALS INC</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Bloomberg Identifier" value="BBG01YY4G3P7"/>
+        </identifiers>
+        <balance>1998.00000000</balance>
+        <units>NC</units>
+        <curCd>USD</curCd>
+        <valUSD>0.00000000</valUSD>
+        <pctVal>0.000000</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <derivativeInfo>
+          <optionSwaptionWarrantDeriv derivCat="OPT">
+            <counterparties>
+              <counterpartyName>Goldman Sachs &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>FOR8UP27PHTHYVLBNG30</counterpartyLei>
+            </counterparties>
+            <putOrCall>Put</putOrCall>
+            <writtenOrPur>Purchased</writtenOrPur>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Apellis Pharmaceuticals, Inc.</issuerName>
+                <issueTitle>Apellis Pharmaceuticals, Inc.</issueTitle>
+                <identifiers>
+                  <cusip value="03753U106"/>
+                  <isin value="US03753U1060"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <shareNo>100.00000000</shareNo>
+            <exercisePrice>30.00000000</exercisePrice>
+            <exercisePriceCurCd>USD</exercisePriceCurCd>
+            <expDt>2026-07-17</expDt>
+            <delta>XXXX</delta>
+            <unrealizedAppr>-38365.35000000</unrealizedAppr>
+          </optionSwaptionWarrantDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>CONTRA ICOSAVAX INC</name>
+        <lei>N/A</lei>
+        <title>CONTRA ICOSAVAX INC</title>
+        <cusip>451CVR021</cusip>
+        <identifiers>
+          <other otherDesc="Internal Identifier" value="451CVR021"/>
+        </identifiers>
+        <balance>802494.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>308960.19000000</valUSD>
+        <pctVal>0.036561201238</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>Y</isRestrictedSec>
+
+        <fairValLevel>3</fairValLevel>
+        <derivativeInfo>
+          <othDeriv derivCat="OTH" othDesc="rights">
+            <counterparties>
+              <counterpartyName>N/A</counterpartyName>
+              <counterpartyLei>N/A</counterpartyLei>
+            </counterparties>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Icosavax, Inc.</issuerName>
+                <issueTitle>Icosavax, Inc.</issueTitle>
+                <identifiers>
+                  <cusip value="45114M109"/>
+                  <isin value="US45114M1099"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <terminationDt>2099-12-31</terminationDt>
+            <notionalAmts>
+              <notionalAmt amt="802494.00000000" curCd="USD"/>
+            </notionalAmts>
+            <delta>XXXX</delta>
+            <unrealizedAppr>60187.05000000</unrealizedAppr>
+          </othDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Morgan Stanley &amp; Co. LLC</name>
+        <lei>9R7GPTSO7KV3UQJZQ078</lei>
+        <title>PURCHASED USD / SOLD GBP</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Trade Identifier" value="26CIKBCF9FM"/>
+        </identifiers>
+        <balance>1.00000000</balance>
+        <units>NC</units>
+        <currencyConditional curCd="GBP" exchangeRt="0.74257587"/>
+        <valUSD>-241863.82000000</valUSD>
+        <pctVal>-0.02862126604</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DFE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>2</fairValLevel>
+        <derivativeInfo>
+          <fwdDeriv derivCat="FWD">
+            <counterparties>
+              <counterpartyName>Morgan Stanley &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>9R7GPTSO7KV3UQJZQ078</counterpartyLei>
+            </counterparties>
+            <amtCurSold>20319000.00000000</amtCurSold>
+            <curSold>GBP</curSold>
+            <amtCurPur>27120996.57000000</amtCurPur>
+            <curPur>USD</curPur>
+            <settlementDt>2026-06-15</settlementDt>
+            <unrealizedAppr>-241863.82000000</unrealizedAppr>
+          </fwdDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>NextEra Energy Inc</name>
+        <lei>254900RHL9MEUS5NKX63</lei>
+        <title>NextEra Energy Inc</title>
+        <cusip>65339F101</cusip>
+        <identifiers>
+          <isin value="US65339F1012"/>
+        </identifiers>
+        <balance>-150918.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>-13131375.18000000</valUSD>
+        <pctVal>-1.55391816173</pctVal>
+        <payoffProfile>Short</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Morgan Stanley &amp; Co. LLC</name>
+        <lei>9R7GPTSO7KV3UQJZQ078</lei>
+        <title>CENTESSA PHARMACEUTICALS PLC</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Bloomberg Identifier" value="BBG020F5KD80"/>
+        </identifiers>
+        <balance>540.00000000</balance>
+        <units>NC</units>
+        <curCd>USD</curCd>
+        <valUSD>0.00000000</valUSD>
+        <pctVal>0.000000</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>GB</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <derivativeInfo>
+          <optionSwaptionWarrantDeriv derivCat="OPT">
+            <counterparties>
+              <counterpartyName>Morgan Stanley &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>9R7GPTSO7KV3UQJZQ078</counterpartyLei>
+            </counterparties>
+            <putOrCall>Put</putOrCall>
+            <writtenOrPur>Purchased</writtenOrPur>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Centessa Pharmaceuticals PLC</issuerName>
+                <issueTitle>Centessa Pharmaceuticals PLC</issueTitle>
+                <identifiers>
+                  <cusip value="152309100"/>
+                  <isin value="US1523091007"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <shareNo>100.00000000</shareNo>
+            <exercisePrice>30.00000000</exercisePrice>
+            <exercisePriceCurCd>USD</exercisePriceCurCd>
+            <expDt>2026-10-16</expDt>
+            <delta>XXXX</delta>
+            <unrealizedAppr>-13425.99000000</unrealizedAppr>
+          </optionSwaptionWarrantDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>CONTRA TREEHOUSE FOODS</name>
+        <lei>5493007M7EVHE470Q576</lei>
+        <title>CONTRA TREEHOUSE FOODS</title>
+        <cusip>894CVR018</cusip>
+        <identifiers>
+          <other otherDesc="Internal Identifier" value="894CVR018"/>
+        </identifiers>
+        <balance>80813.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>160494.62000000</valUSD>
+        <pctVal>0.018992337166</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>Y</isRestrictedSec>
+
+        <fairValLevel>3</fairValLevel>
+        <derivativeInfo>
+          <othDeriv derivCat="OTH" othDesc="rights">
+            <counterparties>
+              <counterpartyName>N/A</counterpartyName>
+              <counterpartyLei>N/A</counterpartyLei>
+            </counterparties>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>TreeHouse Foods, Inc.</issuerName>
+                <issueTitle>TreeHouse Foods, Inc.</issueTitle>
+                <identifiers>
+                  <cusip value="89469A104"/>
+                  <isin value="US89469A1043"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <terminationDt>2099-12-31</terminationDt>
+            <notionalAmts>
+              <notionalAmt amt="80813.00000000" curCd="USD"/>
+            </notionalAmts>
+            <delta>XXXX</delta>
+            <unrealizedAppr>4525.53000000</unrealizedAppr>
+          </othDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Prosperity Bancshares Inc</name>
+        <lei>N/A</lei>
+        <title>Prosperity Bancshares Inc</title>
+        <cusip>743606105</cusip>
+        <identifiers>
+          <isin value="US7436061052"/>
+        </identifiers>
+        <balance>-132869.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>-9162646.24000000</valUSD>
+        <pctVal>-1.08427352099</pctVal>
+        <payoffProfile>Short</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Goldman Sachs &amp; Co. LLC</name>
+        <lei>FOR8UP27PHTHYVLBNG30</lei>
+        <title>CENTESSA PHARMACEUTICALS PLC</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Bloomberg Identifier" value="BBG01YMJKC63"/>
+        </identifiers>
+        <balance>757.00000000</balance>
+        <units>NC</units>
+        <curCd>USD</curCd>
+        <valUSD>136260.00000000</valUSD>
+        <pctVal>0.016124502256</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>GB</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <derivativeInfo>
+          <optionSwaptionWarrantDeriv derivCat="OPT">
+            <counterparties>
+              <counterpartyName>Goldman Sachs &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>FOR8UP27PHTHYVLBNG30</counterpartyLei>
+            </counterparties>
+            <putOrCall>Put</putOrCall>
+            <writtenOrPur>Purchased</writtenOrPur>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Centessa Pharmaceuticals PLC</issuerName>
+                <issueTitle>Centessa Pharmaceuticals PLC</issueTitle>
+                <identifiers>
+                  <cusip value="152309100"/>
+                  <isin value="US1523091007"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <shareNo>100.00000000</shareNo>
+            <exercisePrice>40.00000000</exercisePrice>
+            <exercisePriceCurCd>USD</exercisePriceCurCd>
+            <expDt>2026-07-17</expDt>
+            <delta>XXXX</delta>
+            <unrealizedAppr>-24512.74000000</unrealizedAppr>
+          </optionSwaptionWarrantDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Webster Financial Corp</name>
+        <lei>KMRURHT0VWKYS6Z5KU67</lei>
+        <title>Webster Financial Corp</title>
+        <cusip>947890109</cusip>
+        <identifiers>
+          <isin value="US9478901096"/>
+        </identifiers>
+        <balance>366916.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>26682131.52000000</valUSD>
+        <pctVal>3.157464332139</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Masimo Corp</name>
+        <lei>549300Q4A8JK0PIYCU29</lei>
+        <title>Masimo Corp</title>
+        <cusip>574795100</cusip>
+        <identifiers>
+          <isin value="US5747951003"/>
+        </identifiers>
+        <balance>151465.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>27028929.25000000</valUSD>
+        <pctVal>3.198503087312</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Silicon Laboratories Inc</name>
+        <lei>4PRDF8Q9TDHRVZKZSZ47</lei>
+        <title>Silicon Laboratories Inc</title>
+        <cusip>826919102</cusip>
+        <identifiers>
+          <isin value="US8269191024"/>
+        </identifiers>
+        <balance>104435.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>22725056.00000000</valUSD>
+        <pctVal>2.689198713831</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Morgan Stanley &amp; Co. LLC</name>
+        <lei>9R7GPTSO7KV3UQJZQ078</lei>
+        <title>WARNER BROS DISCOVERY INC</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Bloomberg Identifier" value="BBG01X7KP0L3"/>
+        </identifiers>
+        <balance>11718.00000000</balance>
+        <units>NC</units>
+        <curCd>USD</curCd>
+        <valUSD>480438.00000000</valUSD>
+        <pctVal>0.056853248312</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <derivativeInfo>
+          <optionSwaptionWarrantDeriv derivCat="OPT">
+            <counterparties>
+              <counterpartyName>Morgan Stanley &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>9R7GPTSO7KV3UQJZQ078</counterpartyLei>
+            </counterparties>
+            <putOrCall>Put</putOrCall>
+            <writtenOrPur>Purchased</writtenOrPur>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Warner Bros Discovery, Inc.</issuerName>
+                <issueTitle>Warner Bros Discovery, Inc.</issueTitle>
+                <identifiers>
+                  <cusip value="934423104"/>
+                  <isin value="US9344231041"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <shareNo>100.00000000</shareNo>
+            <exercisePrice>22.00000000</exercisePrice>
+            <exercisePriceCurCd>USD</exercisePriceCurCd>
+            <expDt>2026-09-18</expDt>
+            <delta>XXXX</delta>
+            <unrealizedAppr>-222035.44000000</unrealizedAppr>
+          </optionSwaptionWarrantDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Electronic Arts Inc</name>
+        <lei>549300O7A67PUEYKDL45</lei>
+        <title>Electronic Arts Inc</title>
+        <cusip>285512109</cusip>
+        <identifiers>
+          <isin value="US2855121099"/>
+        </identifiers>
+        <balance>195944.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>39525823.68000000</valUSD>
+        <pctVal>4.677339153900</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Morgan Stanley &amp; Co. LLC</name>
+        <lei>9R7GPTSO7KV3UQJZQ078</lei>
+        <title>PURCHASED USD / SOLD GBP</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Trade Identifier" value="26DMKBCHT7H"/>
+        </identifiers>
+        <balance>1.00000000</balance>
+        <units>NC</units>
+        <currencyConditional curCd="GBP" exchangeRt="0.74257587"/>
+        <valUSD>21428.45000000</valUSD>
+        <pctVal>0.002535763176</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DFE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>2</fairValLevel>
+        <derivativeInfo>
+          <fwdDeriv derivCat="FWD">
+            <counterparties>
+              <counterpartyName>Morgan Stanley &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>9R7GPTSO7KV3UQJZQ078</counterpartyLei>
+            </counterparties>
+            <amtCurSold>2561200.00000000</amtCurSold>
+            <curSold>GBP</curSold>
+            <amtCurPur>3470503.60000000</amtCurPur>
+            <curPur>USD</curPur>
+            <settlementDt>2026-06-15</settlementDt>
+            <unrealizedAppr>21428.45000000</unrealizedAppr>
+          </fwdDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>JPY CSSH AT MORGAN STANLEY</name>
+        <lei>N/A</lei>
+        <title>JPY CSSH AT MORGAN STANLEY</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Internal Identifier" value="923ZPL905"/>
+        </identifiers>
+        <balance>-16.88000000</balance>
+        <units>NS</units>
+        <currencyConditional curCd="JPY" exchangeRt="159.26500000"/>
+        <valUSD>-0.11000000</valUSD>
+        <pctVal>-0.00000001301</pctVal>
+        <payoffProfile>Short</payoffProfile>
+        <assetConditional assetCat="OTHER" desc="Segregated Cash"/>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>JP</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>MORGAN STANLEY PRIME BROKER</name>
+        <lei>N/A</lei>
+        <title>MORGAN STANLEY PRIME BROKER</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Internal Identifier" value="963CTY905"/>
+        </identifiers>
+        <balance>-6.74000000</balance>
+        <units>NS</units>
+        <currencyConditional curCd="NOK" exchangeRt="9.24645000"/>
+        <valUSD>-0.73000000</valUSD>
+        <pctVal>-0.00000008638</pctVal>
+        <payoffProfile>Short</payoffProfile>
+        <assetCat>STIV</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>NO</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Goldman Sachs &amp; Co. LLC</name>
+        <lei>FOR8UP27PHTHYVLBNG30</lei>
+        <title>SOLENO THERAPEUTICS INC</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Bloomberg Identifier" value="BBG01T4GKWV8"/>
+        </identifiers>
+        <balance>3105.00000000</balance>
+        <units>NC</units>
+        <curCd>USD</curCd>
+        <valUSD>0.00000000</valUSD>
+        <pctVal>0.000000</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <derivativeInfo>
+          <optionSwaptionWarrantDeriv derivCat="OPT">
+            <counterparties>
+              <counterpartyName>Goldman Sachs &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>FOR8UP27PHTHYVLBNG30</counterpartyLei>
+            </counterparties>
+            <putOrCall>Put</putOrCall>
+            <writtenOrPur>Purchased</writtenOrPur>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Soleno Therapeutics, Inc.</issuerName>
+                <issueTitle>Soleno Therapeutics, Inc.</issueTitle>
+                <identifiers>
+                  <cusip value="834203309"/>
+                  <isin value="US8342033094"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <shareNo>100.00000000</shareNo>
+            <exercisePrice>45.00000000</exercisePrice>
+            <exercisePriceCurCd>USD</exercisePriceCurCd>
+            <expDt>2026-06-18</expDt>
+            <delta>XXXX</delta>
+            <unrealizedAppr>-106894.61000000</unrealizedAppr>
+          </optionSwaptionWarrantDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Kimberly-Clark Corp</name>
+        <lei>MP3J6QPYPGN75NVW2S34</lei>
+        <title>Kimberly-Clark Corp</title>
+        <cusip>494368103</cusip>
+        <identifiers>
+          <isin value="US4943681035"/>
+        </identifiers>
+        <balance>-10375.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>-1012600.00000000</valUSD>
+        <pctVal>-0.11982732265</pctVal>
+        <payoffProfile>Short</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Goldman Sachs &amp; Co. LLC</name>
+        <lei>FOR8UP27PHTHYVLBNG30</lei>
+        <title>KALVISTA PHARMACEUTICALS INC</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Bloomberg Identifier" value="BBG01ZM559G3"/>
+        </identifiers>
+        <balance>569.00000000</balance>
+        <units>NC</units>
+        <curCd>USD</curCd>
+        <valUSD>0.00000000</valUSD>
+        <pctVal>0.000000</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <derivativeInfo>
+          <optionSwaptionWarrantDeriv derivCat="OPT">
+            <counterparties>
+              <counterpartyName>Goldman Sachs &amp; Co. LLC</counterpartyName>
+              <counterpartyLei>FOR8UP27PHTHYVLBNG30</counterpartyLei>
+            </counterparties>
+            <putOrCall>Put</putOrCall>
+            <writtenOrPur>Purchased</writtenOrPur>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>KalVista Pharmaceuticals, Inc.</issuerName>
+                <issueTitle>KalVista Pharmaceuticals, Inc.</issueTitle>
+                <identifiers>
+                  <cusip value="483497103"/>
+                  <isin value="US4834971032"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <shareNo>100.00000000</shareNo>
+            <exercisePrice>17.50000000</exercisePrice>
+            <exercisePriceCurCd>USD</exercisePriceCurCd>
+            <expDt>2026-09-18</expDt>
+            <delta>XXXX</delta>
+            <unrealizedAppr>-6315.79000000</unrealizedAppr>
+          </optionSwaptionWarrantDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>QXO Inc</name>
+        <lei>549300HDXQWWCBOYXP31</lei>
+        <title>QXO Inc</title>
+        <cusip>82846H405</cusip>
+        <identifiers>
+          <isin value="US82846H4056"/>
+        </identifiers>
+        <balance>-398838.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>-6879955.50000000</valUSD>
+        <pctVal>-0.81414837797</pctVal>
+        <payoffProfile>Short</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Chart Industries Inc</name>
+        <lei>EM7QGKC1GYOF3LSZSL80</lei>
+        <title>Chart Industries Inc</title>
+        <cusip>16115Q308</cusip>
+        <identifiers>
+          <isin value="US16115Q3083"/>
+        </identifiers>
+        <balance>167257.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>34759349.74000000</valUSD>
+        <pctVal>4.113292333115</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>CONTRA RESOLUTE FOREST</name>
+        <lei>N/A</lei>
+        <title>CONTRA RESOLUTE FOREST</title>
+        <cusip>761CVR042</cusip>
+        <identifiers>
+          <isin value="US761CVR0427"/>
+        </identifiers>
+        <balance>803806.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>1225000.34000000</valUSD>
+        <pctVal>0.144961989918</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>Y</isRestrictedSec>
+
+        <fairValLevel>3</fairValLevel>
+        <derivativeInfo>
+          <othDeriv derivCat="OTH" othDesc="rights">
+            <counterparties>
+              <counterpartyName>N/A</counterpartyName>
+              <counterpartyLei>N/A</counterpartyLei>
+            </counterparties>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Resolute Forest Products, Inc.</issuerName>
+                <issueTitle>Resolute Forest Products, Inc.</issueTitle>
+                <identifiers>
+                  <cusip value="76117W109"/>
+                  <isin value="US76117W1099"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <terminationDt>2099-12-31</terminationDt>
+            <notionalAmts>
+              <notionalAmt amt="803806.00000000" curCd="USD"/>
+            </notionalAmts>
+            <delta>XXXX</delta>
+            <unrealizedAppr>83595.82000000</unrealizedAppr>
+          </othDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>MORGAN STANLEY PRIME BROKER US</name>
+        <lei>N/A</lei>
+        <title>MORGAN STANLEY PRIME BROKER US</title>
+        <cusip>000000000</cusip>
+        <identifiers>
+          <other otherDesc="Internal Identifier" value="927GLR904"/>
+        </identifiers>
+        <balance>57202104.13000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>57202104.13000000</valUSD>
+        <pctVal>6.769084523041</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetConditional assetCat="OTHER" desc="Segregated Cash"/>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>TopBuild Corp</name>
+        <lei>5493007YSKHOL4RWII46</lei>
+        <title>TopBuild Corp</title>
+        <cusip>89055F103</cusip>
+        <identifiers>
+          <isin value="US89055F1030"/>
+        </identifiers>
+        <balance>35899.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>14987114.52000000</valUSD>
+        <pctVal>1.773519462008</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>DigitalBridge Group Inc</name>
+        <lei>549300XG87L902AGBO89</lei>
+        <title>DigitalBridge Group Inc</title>
+        <cusip>25401T603</cusip>
+        <identifiers>
+          <isin value="US25401T6038"/>
+        </identifiers>
+        <balance>892474.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>13958293.36000000</valUSD>
+        <pctVal>1.651772587534</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>1</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>Aspen Technology Inc</name>
+        <lei>254900545H80W6GA2J08</lei>
+        <title>Aspen Technology Inc</title>
+        <cusip>29109X106</cusip>
+        <identifiers>
+          <isin value="US29109X1063"/>
+        </identifiers>
+        <balance>53275.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>0.00000000</valUSD>
+        <pctVal>0.000000</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>EC</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>3</fairValLevel>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>CHART INDUSTRIES INC</name>
+        <lei>EM7QGKC1GYOF3LSZSL80</lei>
+        <title>Chart Industries Inc</title>
+        <cusip>16115QAF7</cusip>
+        <identifiers>
+          <isin value="US16115QAF72"/>
+        </identifiers>
+        <balance>16188000.00000000</balance>
+        <units>PA</units>
+        <curCd>USD</curCd>
+        <valUSD>16758756.50000000</valUSD>
+        <pctVal>1.983168993080</pctVal>
+        <payoffProfile>Long</payoffProfile>
+        <assetCat>DBT</assetCat>
+        <issuerCat>CORP</issuerCat>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>N</isRestrictedSec>
+
+        <fairValLevel>2</fairValLevel>
+        <debtSec>
+          <maturityDt>2030-01-01</maturityDt>
+          <couponKind>Fixed</couponKind>
+          <annualizedRt>7.50000000</annualizedRt>
+          <isDefault>N</isDefault>
+          <areIntrstPmntsInArrs>N</areIntrstPmntsInArrs>
+          <isPaidKind>N</isPaidKind>
+        </debtSec>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+      <invstOrSec>
+        <name>CONTRA VERVE THERAPEUT</name>
+        <lei>N/A</lei>
+        <title>CONTRA VERVE THERAPEUT</title>
+        <cusip>925CVR011</cusip>
+        <identifiers>
+          <isin value="US925CVR0115"/>
+        </identifiers>
+        <balance>660593.00000000</balance>
+        <units>NS</units>
+        <curCd>USD</curCd>
+        <valUSD>451052.90000000</valUSD>
+        <pctVal>0.053375924730</pctVal>
+        <payoffProfile>N/A</payoffProfile>
+        <assetCat>DE</assetCat>
+        <issuerConditional desc="derivative" issuerCat="OTHER"/>
+        <invCountry>US</invCountry>
+        <isRestrictedSec>Y</isRestrictedSec>
+
+        <fairValLevel>3</fairValLevel>
+        <derivativeInfo>
+          <othDeriv derivCat="OTH" othDesc="rights">
+            <counterparties>
+              <counterpartyName>N/A</counterpartyName>
+              <counterpartyLei>N/A</counterpartyLei>
+            </counterparties>
+            <descRefInstrmnt>
+              <otherRefInst>
+                <issuerName>Verve Therapeutics, Inc.</issuerName>
+                <issueTitle>Verve Therapeutics, Inc.</issueTitle>
+                <identifiers>
+                  <cusip value="92539P101"/>
+                  <isin value="US92539P1012"/>
+                </identifiers>
+              </otherRefInst>
+            </descRefInstrmnt>
+            <terminationDt>2099-12-31</terminationDt>
+            <notionalAmts>
+              <notionalAmt amt="660593.00000000" curCd="USD"/>
+            </notionalAmts>
+            <delta>XXXX</delta>
+            <unrealizedAppr>34879.31000000</unrealizedAppr>
+          </othDeriv>
+        </derivativeInfo>
+        <securityLending>
+          <isCashCollateral>N</isCashCollateral>
+          <isNonCashCollateral>N</isNonCashCollateral>
+          <isLoanByFund>N</isLoanByFund>
+        </securityLending>
+      </invstOrSec>
+    </invstOrSecs>
+    <explntrNotes>
+      <explntrNote note="Monthly returns presented in Item B.5(a) have been calculated without deducting any applicable sales loads or redemption fees." noteItem="B.5.a"/>
+      <explntrNote note="Please see notes to financial statements or N-PORT part F for a glossary of swap paid and received terms." noteItem="C.11.a"/>
+    </explntrNotes>
+    <signature>
+      <ncom:dateSigned>2026-06-17</ncom:dateSigned>
+      <ncom:nameOfApplicant>ARBITRAGE FUNDS</ncom:nameOfApplicant>
+      <ncom:signature>Jonathon Hickey</ncom:signature>
+      <ncom:signerName>Jonathon Hickey</ncom:signerName>
+      <ncom:title>Treasurer</ncom:title>
+    </signature>
+  </formData>
+</edgarSubmission>

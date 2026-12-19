@@ -13,7 +13,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package fundfee_test
+package edgar_test
 
 import (
 	"os"
@@ -21,7 +21,7 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
-	"github.com/penny-vault/pvdata/provider/fundfee"
+	"github.com/penny-vault/pvdata/provider/edgar"
 )
 
 var _ = Describe("Filer", func() {
@@ -32,14 +32,14 @@ var _ = Describe("Filer", func() {
 		submissions, err := os.ReadFile("testdata/submissions_spy.json")
 		Expect(err).NotTo(HaveOccurred())
 
-		Expect(fundfee.FilerName(facts)).To(Equal("SPDR GOLD TRUST"))
-		Expect(fundfee.FilerName(submissions)).To(Equal("SPDR S&P 500 ETF TRUST"))
+		Expect(edgar.FilerName(facts)).To(Equal("SPDR GOLD TRUST"))
+		Expect(edgar.FilerName(submissions)).To(Equal("SPDR S&P 500 ETF TRUST"))
 	})
 
 	// Filer names from SEC and asset names from pvdata, as of 2026-12.
 	DescribeTable("matches a fund's filer to its asset",
 		func(filer, asset string, same bool) {
-			Expect(fundfee.SameFiler(filer, asset)).To(Equal(same))
+			Expect(edgar.SameFiler(filer, asset)).To(Equal(same))
 		},
 		Entry("GLD", "SPDR GOLD TRUST", "SPDR Gold Trust, SPDR Gold Shares", true),
 		Entry("SLV", "iShares Silver Trust", "ISHARES SILVER TRUST", true),

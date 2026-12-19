@@ -24,6 +24,7 @@ import (
 	. "github.com/onsi/gomega"
 
 	"github.com/penny-vault/pvdata/data"
+	"github.com/penny-vault/pvdata/provider/edgar"
 	"github.com/penny-vault/pvdata/provider/fundfee"
 )
 
@@ -45,7 +46,7 @@ func ptr(v float64) *float64 {
 var _ = Describe("prospectus fee tables", func() {
 	var (
 		fees    []fundfee.ProspectusFee
-		classes map[string]fundfee.FundClass
+		classes map[string]edgar.FundClass
 		funds   map[string]*data.Asset
 		byFund  map[string]data.FundFee
 	)
@@ -59,10 +60,10 @@ var _ = Describe("prospectus fee tables", func() {
 		body, err := os.ReadFile("testdata/company_tickers_mf.json")
 		Expect(err).NotTo(HaveOccurred())
 
-		classes, err = fundfee.ParseFundClasses(body)
+		classes, err = edgar.ParseFundClasses(body)
 		Expect(err).NotTo(HaveOccurred())
 
-		funds = fundfee.ActiveFunds([]*data.Asset{
+		funds = edgar.ActiveFunds([]*data.Asset{
 			fund("VTI", data.ETF), fund("VOO", data.ETF), fund("VFIAX", data.MutualFund),
 			fund("BND", data.ETF), fund("OLGAX", data.MutualFund), fund("OLGCX", data.MutualFund),
 			fund("SPYM", data.ETF), fund("AMREX", data.MutualFund), fund("QINIX", data.MutualFund),
@@ -159,7 +160,7 @@ var _ = Describe("prospectus fee tables", func() {
 		inactive := fund("VTI", data.ETF)
 		inactive.Active = false
 
-		list, _ := fundfee.ProspectusFundFees(fees, classes, fundfee.ActiveFunds([]*data.Asset{inactive}), time.Now())
+		list, _ := fundfee.ProspectusFundFees(fees, classes, edgar.ActiveFunds([]*data.Asset{inactive}), time.Now())
 		Expect(list).To(BeEmpty())
 	})
 
@@ -223,7 +224,7 @@ var _ = Describe("ParseBulk", func() {
 
 var _ = Describe("ActiveFunds", func() {
 	It("ignores common stocks and ADRs", func() {
-		funds := fundfee.ActiveFunds([]*data.Asset{fund("AAPL", data.CommonStock), fund("TSM", data.ADRC), fund("VTI", data.ETF)})
+		funds := edgar.ActiveFunds([]*data.Asset{fund("AAPL", data.CommonStock), fund("TSM", data.ADRC), fund("VTI", data.ETF)})
 		Expect(funds).To(HaveLen(1))
 		Expect(funds).To(HaveKey("VTI"))
 	})
@@ -236,6 +237,6 @@ var _ = Describe("ActiveFunds", func() {
 		newer := fund("SPYM", data.ETF)
 		newer.LastUpdated = day("2026-05-24")
 
-		Expect(fundfee.ActiveFunds([]*data.Asset{newer, older})["SPYM"]).To(BeIdenticalTo(newer))
+		Expect(edgar.ActiveFunds([]*data.Asset{newer, older})["SPYM"]).To(BeIdenticalTo(newer))
 	})
 })
