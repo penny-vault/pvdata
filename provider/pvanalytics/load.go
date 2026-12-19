@@ -109,7 +109,7 @@ func storedDates(ctx context.Context, conn *pgxpool.Conn, tbl string) (map[time.
 		out[day] = true
 
 		return nil
-	}, fmt.Sprintf(`SELECT DISTINCT event_date FROM %s`, tbl+data.AnalyticParametersSuffix))
+	}, fmt.Sprintf(`SELECT DISTINCT event_date FROM %s`, tbl))
 	if err != nil {
 		return nil, fmt.Errorf("read calculated dates: %w", err)
 	}

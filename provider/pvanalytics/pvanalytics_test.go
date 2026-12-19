@@ -116,7 +116,7 @@ var _ = Describe("factor scores", func() {
 			companies = append(companies, s)
 		}
 
-		model, _ := fitGroup(smallGroup, companies)
+		model := fitGroup(companies)
 		Expect(model.value.factors[dividendFactor].usable()).To(BeTrue())
 		Expect(model.value.factors[dividendFactor].mean).To(BeNumerically("~", 0.006, 1e-9))
 	})
@@ -181,10 +181,9 @@ var _ = Describe("scoreStocks", func() {
 	}
 
 	It("orders stocks from value to growth within each size group", func() {
-		result, parameters, err := scoreStocks(market())
+		result, err := scoreStocks(market())
 		Expect(err).NotTo(HaveOccurred())
 		Expect(result).To(HaveLen(30))
-		Expect(parameters).NotTo(BeEmpty())
 
 		for _, group := range []string{"L", "S"} {
 			cheap, dear := result["FIGI"+group+"0"], result["FIGI"+group+"9"]
@@ -197,16 +196,18 @@ var _ = Describe("scoreStocks", func() {
 	})
 
 	It("gives both share classes the company's size and counts it once", func() {
-		before, parameters, err := scoreStocks(market())
+		before, err := scoreStocks(market())
 		Expect(err).NotTo(HaveOccurred())
 
 		second := testStock("L9B", "L9", 500, 0, 9)
-		after, parametersAfter, err := scoreStocks(append(market(), second))
+		after, err := scoreStocks(append(market(), second))
 		Expect(err).NotTo(HaveOccurred())
 
-		Expect(parametersAfter).To(Equal(parameters))
-		Expect(after["FIGIL9"]).To(Equal(before["FIGIL9"]))
 		Expect(after["FIGIL9B"]).To(Equal(before["FIGIL9"]))
+
+		// Any change to the cutoffs or averages would change other scores.
+		delete(after, "FIGIL9B")
+		Expect(after).To(Equal(before))
 	})
 
 	It("gives a size but no style to a stock without growth factors", func() {
@@ -214,7 +215,7 @@ var _ = Describe("scoreStocks", func() {
 		noGrowth := testStock("X", "X", 1005, 5, 0)
 		noGrowth.growth = missingFactors()
 
-		result, _, err := scoreStocks(append(stocks, noGrowth))
+		result, err := scoreStocks(append(stocks, noGrowth))
 		Expect(err).NotTo(HaveOccurred())
 		Expect(result["FIGIX"].coverage).To(Equal([4]float64{0, 1, 1, 0}))
 	})
@@ -404,7 +405,7 @@ var _ = Describe("newSnapshot", func() {
 		fund := &portfolio{tickers: []string{"VTI", "VTI"}, figis: []string{"F", "F"}}
 
 		snapshot := newSnapshot(day("2026-11-30"), []stock{{ticker: "X", figi: "S"}}, map[string]scores{"S": sized},
-			[]*portfolio{fund}, map[string]scores{"F": sized}, nil)
+			[]*portfolio{fund}, map[string]scores{"F": sized})
 
 		Expect(snapshot.Analytics).To(Equal([]data.Analytic{
 			{Ticker: "VTI", CompositeFigi: "F", Series: data.SizeScore, Value: 120, Coverage: 1},
