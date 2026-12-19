@@ -26,7 +26,7 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-// FundPortfolio is everything a fund held on ReportDate, from one filing.
+// FundPortfolio is what a fund held on ReportDate, from one filing.
 // Every share class of a fund has the same portfolio.
 type FundPortfolio struct {
 	// FundID is the SEC series ID, or the CIK when the fund has no series.
@@ -48,7 +48,10 @@ type FundPortfolio struct {
 	SourceForm        string
 	SourceAccession   string
 	FetchedAt         time.Time
-	Holdings          []FundHolding
+	// NumHoldings counts every holding in the filing, including those left
+	// out of Holdings.
+	NumHoldings int
+	Holdings    []FundHolding
 	// SourceFile labels the SEC bulk file it was read from, if any. It is
 	// not stored.
 	SourceFile string
@@ -187,7 +190,7 @@ func (portfolio *FundPortfolio) savePortfolio(ctx context.Context, tbl string, t
 	tag, err := tx.Exec(ctx, sql, portfolio.FundID, portfolio.ReportDate, portfolio.Tickers,
 		portfolio.CompositeFigis, textOrNil(portfolio.SeriesID), portfolio.CIK, portfolio.RegistrantName,
 		portfolio.FundName, fiscalYearEnd, portfolio.TotalAssets, portfolio.TotalLiabilities,
-		portfolio.NetAssets, len(portfolio.Holdings), portfolio.Filed, portfolio.SourceForm,
+		portfolio.NetAssets, portfolio.NumHoldings, portfolio.Filed, portfolio.SourceForm,
 		portfolio.SourceAccession, portfolio.FetchedAt, portfolio.CashNotInHoldings)
 
 	return tag.RowsAffected() > 0, err

@@ -78,7 +78,7 @@ func (p *SECFundHoldings) Datasets() map[string]provider.Dataset {
 	return map[string]provider.Dataset{
 		"Fund Holdings": {
 			Name:        "Fund Holdings",
-			Description: "Every position of mutual funds, ETFs and closed-end funds, once per fiscal quarter since 2019.",
+			Description: "Positions of mutual funds, ETFs and closed-end funds, except bonds and loans, once per fiscal quarter since 2019.",
 			DataTypes: []*data.DataType{
 				data.DataTypes[data.FundPortfolioKey],
 				data.DataTypes[data.FundHoldingKey],
@@ -639,7 +639,7 @@ func (run *fetchRun) portfolioOf(result filingResult) *data.FundPortfolio {
 		return nil
 	}
 
-	portfolio.Holdings = result.holdings
+	SetHoldings(portfolio, result.holdings)
 
 	return portfolio
 }

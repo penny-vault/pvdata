@@ -212,6 +212,7 @@ func ReadBulkHoldings(ctx context.Context, archive *zip.Reader, portfolios []*da
 				matcher.Match(&portfolio.Holdings[j])
 			}
 
+			SetHoldings(portfolio, portfolio.Holdings)
 			emit(portfolio)
 
 			// The receiver owns the holdings now; let them go once saved.

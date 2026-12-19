@@ -18,6 +18,7 @@ package secfundholdings
 import (
 	"math"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -185,4 +186,23 @@ func (m Matcher) Match(holding *data.FundHolding) bool {
 	holding.Ticker = asset.Ticker
 
 	return true
+}
+
+// SetHoldings counts the matched holdings and gives the portfolio those that
+// are stored. Debt is left out because it is over half of all holdings.
+func SetHoldings(portfolio *data.FundPortfolio, holdings []data.FundHolding) {
+	portfolio.NumHoldings = len(holdings)
+	portfolio.Holdings = slices.DeleteFunc(holdings, isUnmatchedDebt)
+}
+
+// isUnmatchedDebt reports whether a holding is a bond, loan or asset-backed
+// security. One that matched a library asset is a stock or fund filed under the
+// wrong category.
+func isUnmatchedDebt(holding data.FundHolding) bool {
+	if holding.CompositeFigi != "" || holding.DerivativeCategory != "" {
+		return false
+	}
+
+	return holding.AssetCategory == "DBT" || holding.AssetCategory == "LON" ||
+		strings.HasPrefix(holding.AssetCategory, "ABS-")
 }
