@@ -51,11 +51,11 @@ func isLPName(name string) bool {
 	return false
 }
 
-// allowedExchanges is the whitelist of US-listed common stock exchanges.
+// AllowedExchanges is the whitelist of US-listed common stock exchanges.
 // Both display-name and MIC code formats are accepted, because the assets table
 // currently contains a mix of both. See "Known limitation: exchange field inconsistency"
 // in the design spec.
-var allowedExchanges = map[data.Exchange]struct{}{
+var AllowedExchanges = map[data.Exchange]struct{}{
 	"NASDAQ":    {},
 	"XNAS":      {},
 	"NYSE":      {},
@@ -81,7 +81,7 @@ func filterAssetMaster(assets []*data.Asset) []*data.Asset {
 			continue
 		}
 
-		if _, ok := allowedExchanges[a.PrimaryExchange]; !ok {
+		if _, ok := AllowedExchanges[a.PrimaryExchange]; !ok {
 			continue
 		}
 
@@ -95,14 +95,14 @@ func filterAssetMaster(assets []*data.Asset) []*data.Asset {
 	return out
 }
 
-// assetAliveOn returns true when the asset was tradable on date d:
+// AssetAliveOn returns true when the asset was tradable on date d:
 // listed on or before d, and not yet delisted as of d. The delisting
 // day itself is excluded because pvindex's prior-day window means
 // post-delisting evaluations have no usable EOD. Empty or unparseable
 // listed/delisted strings are treated permissively (alive) to match
 // assetsActiveInWindow in provider/eodhd/intraday.go and to avoid
 // excluding legacy rows with empty `listed`.
-func assetAliveOn(a *data.Asset, d time.Time) bool {
+func AssetAliveOn(a *data.Asset, d time.Time) bool {
 	if a == nil {
 		return false
 	}
