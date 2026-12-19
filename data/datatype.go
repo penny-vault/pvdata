@@ -391,6 +391,8 @@ loaded_at  TIMESTAMPTZ NOT NULL
 		Name:       FundHoldingKey,
 		ViewName:   "fund_holdings",
 		DateColumn: "report_date",
+		// A whole portfolio comes from one source, as in fund_portfolios.
+		DedupKeys: []string{"fund_id", "report_date"},
 		// fund_id and report_date join to the fund-portfolio table.
 		// percent_of_net_assets is in percent: 7.5 means 7.5%.
 		// composite_figi and ticker are NULL when no library asset has the

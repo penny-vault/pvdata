@@ -375,18 +375,26 @@ var _ = Describe("scoreFunds", func() {
 })
 
 var _ = Describe("datesToScore", func() {
-	available := []time.Time{
-		time.Date(2026, 9, 30, 0, 0, 0, 0, time.UTC), time.Date(2026, 10, 30, 0, 0, 0, 0, time.UTC),
-		time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC),
+	// The last day of July to November.
+	var available []time.Time
+	for month := time.August; month <= time.December; month++ {
+		available = append(available, time.Date(2026, month, 0, 0, 0, 0, 0, time.UTC))
 	}
-	stored := map[time.Time]bool{available[0]: true, available[2]: true}
 
-	It("selects what is not stored, including a gap", func() {
-		Expect(datesToScore(available, stored, time.Time{})).To(Equal(available[1:2]))
+	now := time.Date(2026, 12, 18, 0, 0, 0, 0, time.UTC)
+	stored := map[time.Time]bool{available[0]: true, available[2]: true, available[3]: true, available[4]: true}
+
+	It("selects what is not stored, including a gap, and the two latest", func() {
+		Expect(datesToScore(available, stored, time.Time{}, now)).To(
+			Equal([]time.Time{available[1], available[3], available[4]}))
 	})
 
-	It("selects everything a lookback covers", func() {
-		Expect(datesToScore(available, stored, available[1])).To(Equal(available[1:]))
+	It("adds everything a lookback covers, its first day included", func() {
+		Expect(datesToScore(available, stored, available[2], now)).To(Equal(available[1:]))
+	})
+
+	It("stops before the end date", func() {
+		Expect(datesToScore(available, stored, available[0], available[3])).To(Equal(available[:3]))
 	})
 })
 

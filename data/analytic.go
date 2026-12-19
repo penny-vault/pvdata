@@ -57,9 +57,12 @@ type AnalyticParameter struct {
 
 // AnalyticSnapshot holds everything a provider calculated for one date.
 type AnalyticSnapshot struct {
-	EventDate  time.Time
-	Analytics  []Analytic
-	Parameters []AnalyticParameter
+	EventDate time.Time
+	// PeriodStart is set when the snapshot stands for a period, such as a
+	// month. Saving it replaces every date from PeriodStart to EventDate.
+	PeriodStart time.Time
+	Analytics   []Analytic
+	Parameters  []AnalyticParameter
 }
 
 func (snapshot *AnalyticSnapshot) MarshalZerologObject(e *zerolog.Event) {
@@ -67,7 +70,7 @@ func (snapshot *AnalyticSnapshot) MarshalZerologObject(e *zerolog.Event) {
 	e.Int("Analytics", len(snapshot.Analytics))
 }
 
-// SaveDB replaces what is stored for the date in one transaction, so a security
+// SaveDB replaces what is stored for the period in one transaction, so a security
 // that no longer has a score does not keep an old one.
 func (snapshot *AnalyticSnapshot) SaveDB(ctx context.Context, tbl string, dbConn *pgxpool.Conn) error {
 	tx, err := dbConn.Begin(ctx)
@@ -83,8 +86,14 @@ func (snapshot *AnalyticSnapshot) SaveDB(ctx context.Context, tbl string, dbConn
 
 	parameterTbl := tbl + AnalyticParametersSuffix
 
+	start := snapshot.PeriodStart
+	if start.IsZero() {
+		start = snapshot.EventDate
+	}
+
 	for _, name := range []string{tbl, parameterTbl} {
-		if _, err := tx.Exec(ctx, fmt.Sprintf(`DELETE FROM %s WHERE event_date = $1`, name), snapshot.EventDate); err != nil {
+		if _, err := tx.Exec(ctx, fmt.Sprintf(`DELETE FROM %s WHERE event_date BETWEEN $1 AND $2`, name),
+			start, snapshot.EventDate); err != nil {
 			return fmt.Errorf("replace %s: %w", name, err)
 		}
 	}

@@ -106,8 +106,7 @@ func fetchStyleAndSize(ctx context.Context, sub *pvlibrary.Subscription, out cha
 	}
 }
 
-// calculate scores every month end not yet stored or, with --lookback, every
-// one since then.
+// calculate scores the month ends chosen by datesToScore.
 func calculate(ctx context.Context, sub *pvlibrary.Subscription, emit func(*data.AnalyticSnapshot)) error {
 	logger := zerolog.Ctx(ctx)
 
@@ -136,12 +135,18 @@ func calculate(ctx context.Context, sub *pvlibrary.Subscription, emit func(*data
 		return err
 	}
 
-	var since time.Time
-	if lookback := provider.LookbackFromContext(ctx, 0); lookback > 0 {
-		since = time.Now().UTC().Add(-lookback)
+	// A lookback counts back from the end date when there is one.
+	end, bounded := provider.EndDateFromContext(ctx)
+	if !bounded {
+		end = time.Now().UTC()
 	}
 
-	dates := datesToScore(available, stored, since)
+	var since time.Time
+	if lookback := provider.LookbackFromContext(ctx, 0); lookback > 0 {
+		since = end.Add(-lookback).Truncate(24 * time.Hour)
+	}
+
+	dates := datesToScore(available, stored, since, end)
 	if len(dates) == 0 {
 		logger.Info().Msg("style and size: no new month ends")
 
@@ -162,8 +167,11 @@ func calculate(ctx context.Context, sub *pvlibrary.Subscription, emit func(*data
 		stocks := lib.stocksOn(quotes, date)
 
 		stockScores, parameters, err := scoreStocks(stocks)
-		if err != nil {
-			return fmt.Errorf("score %s: %w", date.Format(time.DateOnly), err)
+		if err != nil || len(stocks) < minCoverage {
+			logger.Warn().Err(err).Str("Date", date.Format(time.DateOnly)).Int("Stocks", len(stocks)).
+				Msg("style and size: skipped a month end with too few US common stocks")
+
+			continue
 		}
 
 		portfolios, err := loadPortfolios(ctx, conn, date)
@@ -182,13 +190,20 @@ func calculate(ctx context.Context, sub *pvlibrary.Subscription, emit func(*data
 	return nil
 }
 
-// datesToScore returns the dates not yet stored or, given since, every date
-// from then on.
-func datesToScore(available []time.Time, stored map[time.Time]bool, since time.Time) []time.Time {
+// recentMonths is how many of the latest month ends every run scores again, to
+// use filings and estimates that were loaded after they were first scored.
+const recentMonths = 2
+
+// datesToScore returns the dates before end that are not stored, are among the
+// latest, or are on or after since when that is set.
+func datesToScore(available []time.Time, stored map[time.Time]bool, since, end time.Time) []time.Time {
 	var out []time.Time
 
-	for _, date := range available {
-		if since.IsZero() && !stored[date] || !since.IsZero() && !date.Before(since) {
+	for i, date := range available {
+		recent := i >= len(available)-recentMonths
+		requested := !since.IsZero() && !date.Before(since)
+
+		if date.Before(end) && (!stored[date] || recent || requested) {
 			out = append(out, date)
 		}
 	}
@@ -211,7 +226,12 @@ func countStyle(all map[string]scores) int {
 func newSnapshot(date time.Time, stocks []stock, stockScores map[string]scores, portfolios []*portfolio,
 	fundScores map[string]scores, parameters []data.AnalyticParameter,
 ) *data.AnalyticSnapshot {
-	snapshot := &data.AnalyticSnapshot{EventDate: date, Parameters: parameters}
+	// One date per month: late prices can move the month end.
+	snapshot := &data.AnalyticSnapshot{
+		PeriodStart: time.Date(date.Year(), date.Month(), 1, 0, 0, 0, 0, time.UTC),
+		EventDate:   date,
+		Parameters:  parameters,
+	}
 	added := make(map[string]bool, len(stockScores)+len(fundScores))
 
 	add := func(ticker, figi string, s scores) {
