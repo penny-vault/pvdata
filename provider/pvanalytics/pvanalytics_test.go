@@ -102,6 +102,34 @@ var _ = Describe("factor scores", func() {
 		Expect(d.stdDev).To(BeNumerically("~", math.Sqrt(3), 1e-12))
 	})
 
+	It("keeps the dividend factor when most of a group pays none", func() {
+		var companies []stock
+
+		for i := range 100 {
+			s := testStock(fmt.Sprintf("T%d", i), fmt.Sprintf("T%d", i), 1, float64(i%5), float64(i%7))
+			s.value[dividendFactor] = 0
+
+			if i%10 < 3 {
+				s.value[dividendFactor] = 0.01 * float64(1+i%10)
+			}
+
+			companies = append(companies, s)
+		}
+
+		model, _ := fitGroup(smallGroup, companies)
+		Expect(model.value.factors[dividendFactor].usable()).To(BeTrue())
+		Expect(model.value.factors[dividendFactor].mean).To(BeNumerically("~", 0.006, 1e-9))
+	})
+
+	It("does not mistake rounding error for a spread of values", func() {
+		var in []sample
+		for i := range 20 {
+			in = append(in, sample{0.1, 1.1 + 0.37*float64(i)})
+		}
+
+		Expect(weightedDistribution(in).usable()).To(BeFalse())
+	})
+
 	It("drops outliers until none are left", func() {
 		var in []sample
 		for i := range 100 {
@@ -253,7 +281,7 @@ var _ = Describe("historicalGrowth", func() {
 var _ = Describe("trailingDividends", func() {
 	It("sums one year on the current split basis", func() {
 		actions := []corporateAction{
-			{date: day("2025-11-28"), dividend: 9},
+			{date: day("2025-11-10"), dividend: 9},
 			{date: day("2026-02-10"), dividend: 4},
 			{date: day("2026-06-10"), split: 4},
 			{date: day("2026-08-10"), dividend: 1},
@@ -261,6 +289,20 @@ var _ = Describe("trailingDividends", func() {
 		}
 		Expect(trailingDividends(actions, day("2026-11-30"))).To(Equal(2.0))
 	})
+
+	DescribeTable("counts four quarterly payments when ex-dates shift",
+		func(dates ...string) {
+			var actions []corporateAction
+			for _, date := range dates {
+				actions = append(actions, corporateAction{date: day(date), dividend: 1})
+			}
+
+			Expect(trailingDividends(actions, day("2024-02-29"))).To(Equal(4.0))
+		},
+		Entry("earlier this year", "2023-03-02", "2023-06-01", "2023-08-31", "2023-11-30", "2024-02-29"),
+		Entry("later this year", "2023-02-27", "2023-05-30", "2023-08-30", "2023-11-30", "2024-03-04"),
+		Entry("not at all", "2023-02-10", "2023-05-10", "2023-08-10", "2023-11-10", "2024-02-09"),
+	)
 })
 
 var _ = Describe("latest", func() {
@@ -320,10 +362,15 @@ var _ = Describe("scoreFunds", func() {
 		Expect(result["OUT"].value[styleIndex]).To(BeNumerically("~", 80.0/0.6, 1e-9))
 	})
 
-	It("finishes when two funds hold each other", func() {
+	It("gives the same result every time when two funds hold each other", func() {
 		one := &portfolio{figis: []string{"ONE"}, positions: []position{{"TWO", 0.5}, {"A", 0.5}}}
 		two := &portfolio{figis: []string{"TWO"}, positions: []position{{"ONE", 0.5}, {"B", 0.5}}}
-		Expect(scoreFunds([]*portfolio{one, two}, stocks)).To(HaveLen(2))
+		first := scoreFunds([]*portfolio{one, two}, stocks)
+		Expect(first).To(HaveLen(2))
+
+		for range 50 {
+			Expect(scoreFunds([]*portfolio{one, two}, stocks)).To(Equal(first))
+		}
 	})
 })
 

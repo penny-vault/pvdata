@@ -167,14 +167,28 @@ func splitsBetween(actions []corporateAction, start, end time.Time) float64 {
 	return factor
 }
 
+// exDateShift is how far an ex-date may move from one year to the next.
+const exDateShift = 10
+
 // trailingDividends sums the dividends per share of the year to asOf, on the
-// split basis of asOf.
+// split basis of asOf. Ex-dates move by a few days each year, so the window
+// opens early and drops payments that the latest one repeats a year later.
 func trailingDividends(actions []corporateAction, asOf time.Time) float64 {
-	sum := 0.0
-	start := asOf.AddDate(-1, 0, 0)
+	var paid []corporateAction
+
+	start := asOf.AddDate(-1, 0, -exDateShift)
 
 	for _, action := range actions {
 		if action.dividend > 0 && action.date.After(start) && !action.date.After(asOf) {
+			paid = append(paid, action)
+		}
+	}
+
+	sum := 0.0
+
+	for _, action := range paid {
+		repeated := action.date.AddDate(1, 0, -exDateShift)
+		if paid[len(paid)-1].date.Before(repeated) {
 			sum += action.dividend / splitsBetween(actions, action.date, asOf)
 		}
 	}

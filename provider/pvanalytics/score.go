@@ -250,8 +250,9 @@ type distribution struct {
 	stdDev float64
 }
 
+// usable reports whether the values differ by more than rounding error.
 func (d distribution) usable() bool {
-	return d.stdDev > 0 && !math.IsInf(d.stdDev, 0)
+	return d.stdDev > 1e-9*math.Max(1e-3, math.Abs(d.mean)) && !math.IsInf(d.stdDev, 0)
 }
 
 // side scores the value or the growth factors of one size group.
@@ -314,7 +315,16 @@ func fitGroup(group string, companies []stock) (*groupModel, []data.AnalyticPara
 	}
 
 	for i := range numFactors {
-		model.value.factors[i] = trimmedDistribution(samples(companies, func(s stock) float64 { return s.value[i] }))
+		values := samples(companies, func(s stock) float64 { return s.value[i] })
+
+		// Where about half a group pays no dividend, trimming would drop every
+		// payer as an outlier and lose the factor.
+		if i == dividendFactor {
+			model.value.factors[i] = weightedDistribution(values)
+		} else {
+			model.value.factors[i] = trimmedDistribution(values)
+		}
+
 		model.growth.factors[i] = trimmedDistribution(samples(companies, func(s stock) float64 { return s.growth[i] }))
 
 		record(valueNames[i], model.value.factors[i])
@@ -499,8 +509,16 @@ func scoreFunds(portfolios []*portfolio, stocks map[string]scores) map[string]sc
 	}
 
 	out := make(map[string]scores, len(byFigi))
-	for figi, fund := range byFigi {
-		out[figi] = score(fund)
+
+	// In order, so that funds holding each other score the same on every run.
+	for _, fund := range portfolios {
+		result := score(fund)
+
+		for _, figi := range fund.figis {
+			if byFigi[figi] == fund {
+				out[figi] = result
+			}
+		}
 	}
 
 	return out

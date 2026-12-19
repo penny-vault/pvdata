@@ -16,7 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Create the `fund_portfolios` and `fund_holdings` views with `pvdata publish` after the first run. After adding funds to your library, run with `--lookback` to fill in their history.
 - A new Style and Size subscription (`pvanalytics`) scores every US common stock at each month end. The size score is below 100 for small companies, 100 to 200 for mid-size, and above 200 for large. The style score is below 100 for value stocks, 100 to 200 for core, and above 200 for growth. The value and growth scores behind it are stored too.
 - Mutual funds, ETFs, and closed-end funds get the same scores from the stocks they hold, including stocks held through other funds. `coverage` says how much of the fund could be scored. For funds, a style score below 125 is value and above 175 is growth.
-- Scores use only what was public on each date, including company reports and fund holdings. Foreign stocks, including ADRs, are not scored.
+- Scores use only what was public on each date, including company reports and fund holdings. ADRs and stocks that trade only abroad are not scored. A foreign company whose common stock is listed directly on a US exchange is scored like a US one.
 - Style and Size reads your published `assets`, `eod`, `estimates`, `fund_holdings`, `fund_portfolios`, `fundamentals`, and `metrics` views, so publish those first. Create the `analytics` view with `pvdata publish` after the first run. If you load more history into those views later, run with `--lookback` to recalculate the scores.
 
 ## [0.11.3] - 2026-12-14
