@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-19
+
 ### Added
 
 - A new SEC Fund Holdings subscription (`sec-fund-holdings`) collects the positions of the mutual funds, ETFs, and closed-end funds in your library from SEC Form N-PORT, with history back to September 2019. Funds report once per fiscal quarter, about 60 days after it ends. New filings are picked up as they appear on EDGAR.
@@ -328,7 +330,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `pvdata run` respects the `--lookback` flag for SEC imports.
 - SEC fundamentals accuracy improvements across many filer types.
 
-[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.11.3...HEAD
+[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/penny-vault/pvdata/compare/v0.11.3...v0.12.0
 [0.11.3]: https://github.com/penny-vault/pvdata/compare/v0.11.2...v0.11.3
 [0.11.2]: https://github.com/penny-vault/pvdata/compare/v0.11.1...v0.11.2
 [0.11.1]: https://github.com/penny-vault/pvdata/compare/v0.11.0...v0.11.1
