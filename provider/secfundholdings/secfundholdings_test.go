@@ -129,7 +129,13 @@ var _ = Describe("bulk data sets", func() {
 		Expect(portfolio.FundID).To(Equal("S000006440"))
 		Expect(portfolio.Tickers).To(Equal([]string{"ARBFX", "ARBNX"}))
 		Expect(portfolio.CompositeFigis).To(Equal([]string{"TESTARBFX", "TESTARBNX"}))
-		Expect(portfolio.Holdings).To(HaveLen(95))
+	})
+
+	It("leaves out bonds but still counts them", func() {
+		portfolio := load(secfundholdings.Matcher{}, 1000)[arbitrageAccession]
+		Expect(portfolio.NumHoldings).To(Equal(95))
+		Expect(portfolio.Holdings).To(HaveLen(94))
+		Expect(portfolio.Holdings).NotTo(ContainElement(HaveField("AssetCategory", "DBT")))
 	})
 
 	It("keeps the cash a fund reports apart from its positions", func() {
@@ -146,7 +152,11 @@ var _ = Describe("bulk data sets", func() {
 			fromXML, holdings, err := secfundholdings.ParseFiling(readFile(filing.Accession+".xml"), entry)
 			Expect(err).NotTo(HaveOccurred())
 			Expect(fromXML).To(Equal(filing))
-			Expect(holdings).To(ConsistOf(portfolios[filing.Accession].Holdings))
+
+			portfolio := &data.FundPortfolio{}
+			secfundholdings.SetHoldings(portfolio, holdings)
+			Expect(portfolio.NumHoldings).To(Equal(portfolios[filing.Accession].NumHoldings))
+			Expect(portfolio.Holdings).To(ConsistOf(portfolios[filing.Accession].Holdings))
 		}
 	})
 
@@ -183,6 +193,23 @@ var _ = Describe("bulk data sets", func() {
 		Expect(err).To(MatchError(context.Canceled))
 	})
 })
+
+var _ = DescribeTable("SetHoldings",
+	func(holding data.FundHolding, kept bool) {
+		portfolio := &data.FundPortfolio{}
+		secfundholdings.SetHoldings(portfolio, []data.FundHolding{holding})
+		Expect(portfolio.NumHoldings).To(Equal(1))
+		Expect(len(portfolio.Holdings) == 1).To(Equal(kept))
+	},
+	Entry("leaves out a bond", data.FundHolding{AssetCategory: "DBT"}, false),
+	Entry("leaves out a loan", data.FundHolding{AssetCategory: "LON"}, false),
+	Entry("leaves out a mortgage-backed security", data.FundHolding{AssetCategory: "ABS-MBS"}, false),
+	Entry("keeps a stock", data.FundHolding{AssetCategory: "EC"}, true),
+	Entry("keeps a cash-like holding", data.FundHolding{AssetCategory: "STIV"}, true),
+	Entry("keeps a derivative", data.FundHolding{AssetCategory: "DIR", DerivativeCategory: "SWP"}, true),
+	Entry("keeps a holding with no category", data.FundHolding{}, true),
+	Entry("keeps a library asset filed as debt", data.FundHolding{AssetCategory: "DBT", CompositeFigi: "TESTSPY"}, true),
+)
 
 var _ = Describe("FilesToLoad", func() {
 	files := []edgar.BulkFile{{Label: "2026q1"}, {Label: "2026q2"}, {Label: "2026q3"}}

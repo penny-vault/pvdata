@@ -439,6 +439,8 @@ CREATE INDEX %[1]s_figi_idx ON %[1]s(composite_figi, report_date) WHERE composit
 		// tickers and composite_figis list every share class.
 		// cash_not_in_holdings is cash reported apart from the positions;
 		// positions need not add up to net assets, with or without it.
+		// num_holdings counts every position in the filing, including the
+		// bonds and loans that fund_holdings leaves out.
 		Schema: `CREATE TABLE %[1]s (
 fund_id           TEXT        NOT NULL,
 report_date       DATE        NOT NULL,
