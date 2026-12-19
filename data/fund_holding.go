@@ -49,6 +49,31 @@ type FundPortfolio struct {
 	SourceAccession   string
 	FetchedAt         time.Time
 	Holdings          []FundHolding
+	// SourceFile labels the SEC bulk file it was read from, if any. It is
+	// not stored.
+	SourceFile string
+}
+
+// FundPortfolioLoad records that a SEC bulk file was read. It is sent after the
+// file's portfolios and saved only if all of them were.
+type FundPortfolioLoad struct {
+	Label string
+}
+
+func (load *FundPortfolioLoad) SaveDB(ctx context.Context, portfolioTbl string, dbConn *pgxpool.Conn) error {
+	return SaveFundPortfolioLoads(ctx, portfolioTbl, []string{load.Label}, dbConn)
+}
+
+// SaveFundPortfolioLoads records bulk files and filings that need not be read
+// again.
+func SaveFundPortfolioLoads(ctx context.Context, portfolioTbl string, labels []string, dbConn *pgxpool.Conn) error {
+	if _, err := dbConn.Exec(ctx, fmt.Sprintf(`INSERT INTO %s (label, loaded_at) SELECT unnest($1::text[]), $2
+		ON CONFLICT (label) DO UPDATE SET loaded_at = EXCLUDED.loaded_at`, portfolioTbl+FundPortfolioLoadsSuffix),
+		labels, time.Now()); err != nil {
+		return fmt.Errorf("record loaded files: %w", err)
+	}
+
+	return nil
 }
 
 // FundHolding is one position. CompositeFigi and Ticker identify the matched

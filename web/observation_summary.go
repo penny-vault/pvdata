@@ -73,6 +73,9 @@ func summarizeObservation(obs *data.Observation) (string, string) {
 		return "fund_portfolio", fmt.Sprintf("%s %d holdings %s",
 			p.FundName, len(p.Holdings), p.ReportDate.Format(dateFmt))
 
+	case obs.FundPortfolioLoad != nil:
+		return "fund_portfolio_load", obs.FundPortfolioLoad.Label
+
 	case obs.Rating != nil:
 		r := obs.Rating
 

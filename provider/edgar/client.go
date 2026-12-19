@@ -18,6 +18,7 @@
 package edgar
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -79,7 +80,12 @@ func (c *Client) Get(ctx context.Context, url string) ([]byte, error) {
 		return nil, fmt.Errorf("GET %s: %w", url, err)
 	}
 
-	if resp.StatusCode() == http.StatusNotFound {
+	// For a form index that does not exist yet SEC answers 403 with this
+	// error. A blocked client gets 403 with an HTML page instead.
+	missing := resp.StatusCode() == http.StatusForbidden &&
+		bytes.Contains(resp.Body(), []byte("<Code>AccessDenied</Code>"))
+
+	if resp.StatusCode() == http.StatusNotFound || missing {
 		return nil, ErrNotFound
 	}
 

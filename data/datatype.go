@@ -50,6 +50,7 @@ type Observation struct {
 	Fundamental       *Fundamental
 	FundFee           *FundFee
 	FundPortfolio     *FundPortfolio
+	FundPortfolioLoad *FundPortfolioLoad
 	IndexChange       *IndexChange
 	IndexSnapshot     *IndexSnapshot
 	IntradayBar       *IntradayBar

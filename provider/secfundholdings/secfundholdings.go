@@ -125,15 +125,16 @@ func fetchHoldings(ctx context.Context, sub *library.Subscription, out chan<- *d
 		return
 	}
 
-	run.send = func(portfolio *data.FundPortfolio) {
-		out <- &data.Observation{
-			FundPortfolio:    portfolio,
-			ObservationDate:  time.Now(),
-			SubscriptionID:   sub.ID,
-			SubscriptionName: sub.Name,
-		}
+	run.send = func(obs *data.Observation) {
+		obs.ObservationDate = time.Now()
+		obs.SubscriptionID = sub.ID
+		obs.SubscriptionName = sub.Name
 
-		summary.NumObservations++
+		out <- obs
+
+		if obs.FundPortfolio != nil {
+			summary.NumObservations++
+		}
 	}
 
 	if err := run.fetch(ctx); err != nil {
@@ -155,7 +156,7 @@ type fetchRun struct {
 	sub       *library.Subscription
 	client    *edgar.Client
 	fetchedAt time.Time
-	send      func(*data.FundPortfolio)
+	send      func(*data.Observation)
 	matcher   Matcher
 	index     *FundIndex
 	funds     map[string]*data.Asset
@@ -302,7 +303,7 @@ func (run *fetchRun) readStored(ctx context.Context, conn *pgxpool.Conn) error {
 	return rows.Err()
 }
 
-// recordLoads notes bulk files and filings that need not be read again.
+// recordLoads notes filings that need not be read again.
 func (run *fetchRun) recordLoads(ctx context.Context, labels []string) error {
 	if run.filtered || len(labels) == 0 {
 		return nil
@@ -314,12 +315,7 @@ func (run *fetchRun) recordLoads(ctx context.Context, labels []string) error {
 	}
 	defer conn.Release()
 
-	if _, err := conn.Exec(ctx, fmt.Sprintf(`INSERT INTO %s (label, loaded_at) SELECT unnest($1::text[]), $2
-		ON CONFLICT (label) DO UPDATE SET loaded_at = EXCLUDED.loaded_at`, run.loadsTable()), labels, time.Now()); err != nil {
-		return fmt.Errorf("record loaded files: %w", err)
-	}
-
-	return nil
+	return data.SaveFundPortfolioLoads(ctx, run.sub.DataTablesMap[data.FundPortfolioKey], labels, conn)
 }
 
 // needed reports whether a portfolio should be saved: none is stored, the
@@ -350,7 +346,7 @@ func (run *fetchRun) emit(portfolio *data.FundPortfolio) {
 
 	run.holdings += len(portfolio.Holdings)
 	run.stored[portfolioKey{portfolio.FundID, portfolio.ReportDate}] = storedFiling{portfolio.Filed, portfolio.SourceAccession}
-	run.send(portfolio)
+	run.send(&data.Observation{FundPortfolio: portfolio})
 }
 
 // fetch reads the bulk files not yet loaded, oldest first, then the EDGAR
@@ -430,6 +426,7 @@ func (run *fetchRun) loadBulkFile(ctx context.Context, file edgar.BulkFile) erro
 
 	for _, portfolio := range LatestPortfolios(filings, run.index, run.fetchedAt) {
 		if run.needed(portfolio) {
+			portfolio.SourceFile = file.Label
 			portfolios = append(portfolios, portfolio)
 		}
 	}
@@ -445,7 +442,13 @@ func (run *fetchRun) loadBulkFile(ctx context.Context, file edgar.BulkFile) erro
 	zerolog.Ctx(ctx).Info().Str("File", file.Label).Int("Filings", len(filings)).Int("Portfolios", count).
 		Msg("fund holdings: loaded data set")
 
-	return run.recordLoads(ctx, []string{file.Label})
+	// Sent behind the portfolios so the file counts as loaded only once they
+	// are all saved.
+	if !run.filtered {
+		run.send(&data.Observation{FundPortfolioLoad: &data.FundPortfolioLoad{Label: file.Label}})
+	}
+
+	return nil
 }
 
 // formIndexURLs returns the EDGAR form index of every quarter from start to
@@ -474,15 +477,17 @@ func (run *fetchRun) recentEntries(ctx context.Context, start time.Time) ([]Inde
 
 	var out []IndexEntry
 
-	for _, url := range formIndexURLs(start, time.Now().UTC()) {
+	urls := formIndexURLs(start, time.Now().UTC())
+
+	for i, url := range urls {
 		body, err := run.client.Get(ctx, url)
-		if errors.Is(err, edgar.ErrNotFound) {
-			// A new quarter has no index until its first filing day.
+		if errors.Is(err, edgar.ErrNotFound) && i == len(urls)-1 {
+			// SEC publishes a quarter's index some time after it starts.
 			continue
 		}
 
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("form index %s: %w", url, err)
 		}
 
 		for _, entry := range ParseFormIndex(body) {

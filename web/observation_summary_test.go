@@ -46,6 +46,14 @@ var _ = Describe("summarizeObservation", func() {
 		Expect(summary).To(Equal("sp-500 2 constituents 2026-04-01"))
 	})
 
+	It("summarizes a FundPortfolioLoad", func() {
+		typ, summary := summarizeObservation(&data.Observation{
+			FundPortfolioLoad: &data.FundPortfolioLoad{Label: "2026q3"},
+		})
+		Expect(typ).To(Equal("fund_portfolio_load"))
+		Expect(summary).To(Equal("2026q3"))
+	})
+
 	It("summarizes a FundPortfolio", func() {
 		obs := &data.Observation{
 			FundPortfolio: &data.FundPortfolio{

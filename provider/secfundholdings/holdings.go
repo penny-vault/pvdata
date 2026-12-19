@@ -88,9 +88,10 @@ var (
 	isinPattern  = regexp.MustCompile(`^[A-Z]{2}[0-9A-Z]{9}[0-9]$`)
 )
 
-// cleanText trims a value and drops N/A.
+// cleanText trims a value, drops N/A, and removes what Postgres cannot store as
+// text: NUL characters and invalid UTF-8.
 func cleanText(s string) string {
-	s = strings.TrimSpace(s)
+	s = strings.TrimSpace(strings.ReplaceAll(strings.ToValidUTF8(s, ""), "\x00", ""))
 	if strings.EqualFold(s, "N/A") {
 		return ""
 	}
