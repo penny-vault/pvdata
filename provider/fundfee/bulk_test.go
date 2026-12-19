@@ -22,17 +22,18 @@ import (
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 
+	"github.com/penny-vault/pvdata/provider/edgar"
 	"github.com/penny-vault/pvdata/provider/fundfee"
 )
 
 var _ = Describe("bulk data set file list", func() {
-	var files []fundfee.BulkFile
+	var files []edgar.BulkFile
 
 	BeforeEach(func() {
 		page, err := os.ReadFile("testdata/rr_datasets_page.html")
 		Expect(err).NotTo(HaveOccurred())
 
-		files = fundfee.ParseBulkFileList(page, "https://www.sec.gov")
+		files = edgar.ParseBulkFileList(page, "https://www.sec.gov", "_rr1.zip")
 	})
 
 	It("lists every file from 2010q4 to the latest month, oldest first", func() {
@@ -55,7 +56,7 @@ var _ = Describe("bulk data set file list", func() {
 		Expect(ends).To(HaveKeyWithValue("2026-10", "2026-10-31"))
 	})
 
-	labels := func(list []fundfee.BulkFile) []string {
+	labels := func(list []edgar.BulkFile) []string {
 		out := make([]string, 0, len(list))
 		for _, file := range list {
 			out = append(out, file.Label)
@@ -104,7 +105,7 @@ var _ = Describe("bulk data set file list", func() {
 			`<a href="/files/dera/data/x/2026-13_rr1.zip">bad</a>` +
 			`<a href="/files/dera/data/x/2026q1_rr1.zip">good</a>`)
 
-		list := fundfee.ParseBulkFileList(page, "https://www.sec.gov")
+		list := edgar.ParseBulkFileList(page, "https://www.sec.gov", "_rr1.zip")
 		Expect(list).To(HaveLen(1))
 		Expect(list[0].Label).To(Equal("2026q1"))
 	})

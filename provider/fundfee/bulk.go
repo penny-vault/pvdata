@@ -17,96 +17,24 @@ package fundfee
 
 import (
 	"archive/zip"
-	"encoding/csv"
 	"errors"
 	"fmt"
 	"io"
-	"regexp"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/penny-vault/pvdata/provider/edgar"
 )
 
-// BulkFile is one SEC risk/return summary data set: a year, a quarter or a
-// month of prospectus XBRL.
-type BulkFile struct {
-	Label     string
-	URL       string
-	PeriodEnd time.Time
-}
-
-var bulkFilePattern = regexp.MustCompile(`href="([^"]*/(\d{4}(?:q[1-4]|-\d{2})?)_rr1\.zip)"`)
-
-// ParseBulkFileList reads the data set page and returns its files, oldest
-// first. host is prefixed to the page's site-relative links.
-func ParseBulkFileList(page []byte, host string) []BulkFile {
-	seen := make(map[string]bool)
-
-	var files []BulkFile
-
-	for _, match := range bulkFilePattern.FindAllSubmatch(page, -1) {
-		href, label := string(match[1]), string(match[2])
-		if seen[label] {
-			continue
-		}
-
-		end, ok := bulkPeriodEnd(label)
-		if !ok {
-			continue
-		}
-
-		seen[label] = true
-
-		if strings.HasPrefix(href, "/") {
-			href = host + href
-		}
-
-		files = append(files, BulkFile{Label: label, URL: href, PeriodEnd: end})
-	}
-
-	sort.Slice(files, func(i, j int) bool { return files[i].PeriodEnd.Before(files[j].PeriodEnd) })
-
-	return files
-}
-
-// bulkPeriodEnd returns the last day covered by a file label: 2011, 2010q4
-// or 2026-11.
-func bulkPeriodEnd(label string) (time.Time, bool) {
-	switch {
-	case len(label) == 4:
-		year, err := strconv.Atoi(label)
-		if err != nil {
-			return time.Time{}, false
-		}
-
-		return time.Date(year, time.December, 31, 0, 0, 0, 0, time.UTC), true
-	case len(label) == 6 && label[4] == 'q':
-		year, err1 := strconv.Atoi(label[:4])
-		quarter, err2 := strconv.Atoi(label[5:])
-
-		if err1 != nil || err2 != nil || quarter < 1 || quarter > 4 {
-			return time.Time{}, false
-		}
-
-		return time.Date(year, time.Month(quarter*3)+1, 0, 0, 0, 0, 0, time.UTC), true
-	case len(label) == 7 && label[4] == '-':
-		month, err := time.Parse("2006-01", label)
-		if err != nil {
-			return time.Time{}, false
-		}
-
-		return month.AddDate(0, 1, -1), true
-	}
-
-	return time.Time{}, false
-}
+// bulkFileSuffix ends the names of SEC's risk/return summary data sets.
+const bulkFileSuffix = "_rr1.zip"
 
 // FilesToLoad returns the files with no stored rows, so a file that failed
 // on an earlier run is tried again, plus every file that can hold filings
 // made on or after since.
-func FilesToLoad(files []BulkFile, loaded map[string]bool, since time.Time) []BulkFile {
-	var out []BulkFile
+func FilesToLoad(files []edgar.BulkFile, loaded map[string]bool, since time.Time) []edgar.BulkFile {
+	var out []edgar.BulkFile
 
 	for _, file := range files {
 		if !loaded[file.Label] || (!since.IsZero() && !file.PeriodEnd.Before(since)) {
@@ -207,7 +135,7 @@ func ParseBulk(sub, num io.Reader) ([]ProspectusFee, error) {
 		return nil, err
 	}
 
-	table, err := openTSV(num, "num.tsv", "adsh", "tag", "series", "class", "otherdims", "value")
+	table, err := edgar.OpenTable(num, "num.tsv", "adsh", "tag", "series", "class", "otherdims", "value")
 	if err != nil {
 		return nil, err
 	}
@@ -224,7 +152,7 @@ func ParseBulk(sub, num io.Reader) ([]ProspectusFee, error) {
 	var order []key
 
 	for {
-		row, err := table.next()
+		row, err := table.Next()
 		if errors.Is(err, io.EOF) {
 			break
 		}
@@ -233,26 +161,26 @@ func ParseBulk(sub, num io.Reader) ([]ProspectusFee, error) {
 			return nil, err
 		}
 
-		tag := row.get("tag")
+		tag := row.Get("tag")
 		if !feeTags[tag] {
 			continue
 		}
 
-		classID := row.get("class")
-		if classID == "" || !onlyFeeDimensions(row.get("otherdims")) {
+		classID := row.Get("class")
+		if classID == "" || !onlyFeeDimensions(row.Get("otherdims")) {
 			continue
 		}
 
-		value, err := strconv.ParseFloat(row.get("value"), 64)
+		value, err := strconv.ParseFloat(row.Get("value"), 64)
 		if err != nil {
 			continue
 		}
 
-		k := key{row.get("adsh"), classID}
+		k := key{row.Get("adsh"), classID}
 
 		class, ok := byClass[k]
 		if !ok {
-			class = &classFees{seriesID: row.get("series"), values: make(map[string]float64)}
+			class = &classFees{seriesID: row.Get("series"), values: make(map[string]float64)}
 			byClass[k] = class
 			order = append(order, k)
 		}
@@ -312,7 +240,7 @@ func ParseBulk(sub, num io.Reader) ([]ProspectusFee, error) {
 // parseSubmissions reads sub.tsv. A filing's effective date is its
 // prospectus date, else its effective date, else the date it was filed.
 func parseSubmissions(sub io.Reader) (map[string]submission, error) {
-	table, err := openTSV(sub, "sub.tsv", "adsh", "cik", "form", "filed", "pdate", "effdate")
+	table, err := edgar.OpenTable(sub, "sub.tsv", "adsh", "cik", "form", "filed", "pdate", "effdate")
 	if err != nil {
 		return nil, err
 	}
@@ -320,7 +248,7 @@ func parseSubmissions(sub io.Reader) (map[string]submission, error) {
 	out := make(map[string]submission)
 
 	for {
-		row, err := table.next()
+		row, err := table.Next()
 		if errors.Is(err, io.EOF) {
 			break
 		}
@@ -329,86 +257,20 @@ func parseSubmissions(sub io.Reader) (map[string]submission, error) {
 			return nil, err
 		}
 
-		cik, _ := strconv.Atoi(row.get("cik"))
-		s := submission{cik: cik, form: row.get("form"), filed: parseCompactDate(row.get("filed"))}
+		cik, _ := strconv.Atoi(row.Get("cik"))
+		s := submission{cik: cik, form: row.Get("form"), filed: parseCompactDate(row.Get("filed"))}
 
 		for _, name := range []string{"pdate", "effdate", "filed"} {
-			if date := parseCompactDate(row.get(name)); !date.IsZero() {
+			if date := parseCompactDate(row.Get(name)); !date.IsZero() {
 				s.effectiveDate = date
 				break
 			}
 		}
 
-		out[row.get("adsh")] = s
+		out[row.Get("adsh")] = s
 	}
 
 	return out, nil
-}
-
-// tsvTable reads a tab-separated data set file with a header row. Fields
-// are quoted when they hold tabs or quotes, so it reads them as CSV.
-type tsvTable struct {
-	name   string
-	reader *csv.Reader
-	col    map[string]int
-	width  int
-}
-
-func openTSV(r io.Reader, name string, required ...string) (*tsvTable, error) {
-	reader := csv.NewReader(r)
-	reader.Comma = '\t'
-	reader.LazyQuotes = true
-	reader.FieldsPerRecord = -1
-	reader.ReuseRecord = true
-
-	header, err := reader.Read()
-	if err != nil {
-		return nil, fmt.Errorf("read %s header: %w", name, err)
-	}
-
-	table := &tsvTable{name: name, reader: reader, col: make(map[string]int, len(header))}
-	for i, column := range header {
-		table.col[strings.TrimSpace(column)] = i
-	}
-
-	for _, column := range required {
-		i, ok := table.col[column]
-		if !ok {
-			return nil, fmt.Errorf("%s has no %s column", name, column)
-		}
-
-		table.width = max(table.width, i+1)
-	}
-
-	return table, nil
-}
-
-type tsvRow struct {
-	fields []string
-	col    map[string]int
-}
-
-func (row tsvRow) get(column string) string {
-	return row.fields[row.col[column]]
-}
-
-// next returns the next row that has every required column; shorter rows
-// are skipped. It returns io.EOF at the end.
-func (table *tsvTable) next() (tsvRow, error) {
-	for {
-		fields, err := table.reader.Read()
-		if errors.Is(err, io.EOF) {
-			return tsvRow{}, io.EOF
-		}
-
-		if err != nil {
-			return tsvRow{}, fmt.Errorf("read %s: %w", table.name, err)
-		}
-
-		if len(fields) >= table.width {
-			return tsvRow{fields: fields, col: table.col}, nil
-		}
-	}
 }
 
 // onlyFeeDimensions reports whether every dimension in an otherdims value

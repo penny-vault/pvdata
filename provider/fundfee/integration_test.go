@@ -24,9 +24,9 @@ import (
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
-	"golang.org/x/time/rate"
 
 	"github.com/penny-vault/pvdata/data"
+	"github.com/penny-vault/pvdata/provider/edgar"
 )
 
 // These specs reach live SEC EDGAR. They use no database.
@@ -40,17 +40,17 @@ var _ = Describe("Integration", Ordered, func() {
 	BeforeAll(func() {
 		ctx = context.Background()
 		run = &fetchRun{
-			client:         newClient("pvdata/1.0 integration-test@example.com", rate.NewLimiter(rate.Limit(maxRequestsPerSecond), 1)),
+			client:         edgar.NewClient("pvdata/1.0 integration-test@example.com", ""),
 			fetchedAt:      time.Now(),
 			found:          make(map[string]string),
 			storedTrustAcc: make(map[string]bool),
 			emit:           func(fee data.FundFee) { sent = append(sent, fee) },
 		}
 
-		body, err := run.get(ctx, FundTickersURL)
+		body, err := run.client.Get(ctx, edgar.FundTickersURL)
 		Expect(err).NotTo(HaveOccurred())
 
-		run.classes, err = ParseFundClasses(body)
+		run.classes, err = edgar.ParseFundClasses(body)
 		Expect(err).NotTo(HaveOccurred())
 	})
 
@@ -59,12 +59,12 @@ var _ = Describe("Integration", Ordered, func() {
 	})
 
 	It("finds VTI, VOO, VFIAX and BND in the 2026q2 data set", func() {
-		page, err := run.get(ctx, DataSetsPageURL)
+		page, err := run.client.Get(ctx, DataSetsPageURL)
 		Expect(err).NotTo(HaveOccurred())
 
-		var file BulkFile
+		var file edgar.BulkFile
 
-		for _, f := range ParseBulkFileList(page, SECHost) {
+		for _, f := range edgar.ParseBulkFileList(page, edgar.Host, bulkFileSuffix) {
 			if f.Label == "2026q2" {
 				file = f
 			}
@@ -95,7 +95,7 @@ var _ = Describe("Integration", Ordered, func() {
 
 	It("reads GLD's and IAU's expense ratios from companyfacts", func() {
 		for ticker, cik := range map[string]int{"GLD": 1222333, "IAU": 1278680} {
-			body, err := run.get(ctx, fmt.Sprintf("%sCIK%010d.json", CompanyFactsURL, cik))
+			body, err := run.client.Get(ctx, fmt.Sprintf("%sCIK%010d.json", CompanyFactsURL, cik))
 			Expect(err).NotTo(HaveOccurred())
 
 			facts, err := ParseCompanyFacts(body)
