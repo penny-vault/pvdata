@@ -136,7 +136,7 @@ func computeUniverseForDate(in perDayInput) universeResult {
 		// candidate before it was listed or on/after it delisted. This is the
 		// same alive-on-D check used during hard removal, applied here so the
 		// entry path doesn't rely solely on data availability.
-		if !assetAliveOn(a, in.Date) {
+		if !AssetAliveOn(a, in.Date) {
 			continue
 		}
 
@@ -522,7 +522,7 @@ func processChunk(
 			figi := figiByTicker[ticker]
 
 			hardRemove := false
-			if !assetAliveOn(assetByFigi[figi], d) {
+			if !AssetAliveOn(assetByFigi[figi], d) {
 				hardRemove = true
 			} else {
 				price := mostRecentClose(eodByFigi[figi], d)

@@ -41,6 +41,7 @@ type RunSummary struct {
 }
 
 type Observation struct {
+	AnalyticSnapshot  *AnalyticSnapshot
 	AssetObject       *Asset
 	Consensus         *Consensus
 	CustomObject      *Custom
@@ -127,6 +128,11 @@ const (
 )
 
 const (
+	AnalyticKey = "analytic"
+	// AnalyticParametersSuffix names the table of market-wide numbers the
+	// analytics were calculated from.
+	AnalyticParametersSuffix = "_parameters"
+
 	AssetKey             = "asset-description"
 	ConsensusKey         = "consensus"
 	CustomKey            = "custom"
@@ -151,6 +157,36 @@ const (
 )
 
 var DataTypes = map[string]*DataType{
+	AnalyticKey: {
+		Name:       AnalyticKey,
+		ViewName:   "analytics",
+		DateColumn: "event_date",
+		DedupKeys:  []string{"composite_figi", "series", "event_date"},
+		Schema: `CREATE TABLE %[1]s (
+ticker         TEXT             NOT NULL,
+composite_figi CHARACTER(12)    NOT NULL,
+event_date     DATE             NOT NULL,
+series         TEXT             NOT NULL,
+value          DOUBLE PRECISION NOT NULL,
+coverage       DOUBLE PRECISION NOT NULL,
+PRIMARY KEY (composite_figi, series, event_date)
+) PARTITION BY RANGE (event_date);
+
+CREATE INDEX %[1]s_ticker_idx ON %[1]s(ticker, series);
+CREATE INDEX %[1]s_event_date_idx ON %[1]s(event_date, series);
+
+CREATE TABLE %[1]s_parameters (
+event_date DATE             NOT NULL,
+size_group TEXT             NOT NULL,
+name       TEXT             NOT NULL,
+value      DOUBLE PRECISION NOT NULL,
+PRIMARY KEY (event_date, size_group, name)
+);`,
+		AuxiliaryTables: []string{AnalyticParametersSuffix},
+		Migrations:      []string{},
+		Version:         0,
+		IsPartitioned:   true,
+	},
 	AssetKey: {
 		Name:          AssetKey,
 		ViewName:      "assets",
@@ -355,6 +391,8 @@ loaded_at  TIMESTAMPTZ NOT NULL
 		Name:       FundHoldingKey,
 		ViewName:   "fund_holdings",
 		DateColumn: "report_date",
+		// A whole portfolio comes from one source, as in fund_portfolios.
+		DedupKeys: []string{"fund_id", "report_date"},
 		// fund_id and report_date join to the fund-portfolio table.
 		// percent_of_net_assets is in percent: 7.5 means 7.5%.
 		// composite_figi and ticker are NULL when no library asset has the

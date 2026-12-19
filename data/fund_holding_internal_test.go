@@ -22,6 +22,12 @@ import (
 	. "github.com/onsi/gomega"
 )
 
+var _ = Describe("fund views", func() {
+	It("take a fund's portfolio and its holdings from the same source", func() {
+		Expect(DataTypes[FundHoldingKey].DedupKeys).To(Equal(DataTypes[FundPortfolioKey].DedupKeys))
+	})
+})
+
 var _ = Describe("FundPortfolio", func() {
 	portfolio := &FundPortfolio{
 		FundID:     "S000002848",

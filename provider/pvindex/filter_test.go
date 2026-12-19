@@ -254,7 +254,7 @@ var _ = Describe("percentileInt64", func() {
 	})
 })
 
-var _ = Describe("assetAliveOn", func() {
+var _ = Describe("AssetAliveOn", func() {
 	mkDated := func(active bool, listed, delisted string) *data.Asset {
 		return &data.Asset{
 			Ticker:        "X",
@@ -273,19 +273,19 @@ var _ = Describe("assetAliveOn", func() {
 	}
 
 	It("treats nil as not alive", func() {
-		Expect(assetAliveOn(nil, parse("2020-01-01"))).To(BeFalse())
+		Expect(AssetAliveOn(nil, parse("2020-01-01"))).To(BeFalse())
 	})
 
 	It("returns true when both listed and delisted are empty", func() {
 		a := mkDated(true, "", "")
-		Expect(assetAliveOn(a, parse("2020-01-01"))).To(BeTrue())
+		Expect(AssetAliveOn(a, parse("2020-01-01"))).To(BeTrue())
 	})
 
 	It("excludes dates strictly before the listed date", func() {
 		a := mkDated(true, "2020-01-15T00:00:00.000000Z", "")
-		Expect(assetAliveOn(a, parse("2020-01-14"))).To(BeFalse())
-		Expect(assetAliveOn(a, parse("2020-01-15"))).To(BeTrue())
-		Expect(assetAliveOn(a, parse("2025-01-01"))).To(BeTrue())
+		Expect(AssetAliveOn(a, parse("2020-01-14"))).To(BeFalse())
+		Expect(AssetAliveOn(a, parse("2020-01-15"))).To(BeTrue())
+		Expect(AssetAliveOn(a, parse("2025-01-01"))).To(BeTrue())
 	})
 
 	It("excludes the delisting day itself and dates after", func() {
@@ -295,17 +295,17 @@ var _ = Describe("assetAliveOn", func() {
 			"1999-06-09T00:00:00.000000Z",
 			"2025-09-19T00:00:00.000000Z",
 		)
-		Expect(assetAliveOn(a, parse("2025-09-18"))).To(BeTrue())
-		Expect(assetAliveOn(a, parse("2025-09-19"))).To(BeFalse())
-		Expect(assetAliveOn(a, parse("2025-09-20"))).To(BeFalse())
-		Expect(assetAliveOn(a, parse("1999-06-09"))).To(BeTrue())
-		Expect(assetAliveOn(a, parse("1999-06-08"))).To(BeFalse())
+		Expect(AssetAliveOn(a, parse("2025-09-18"))).To(BeTrue())
+		Expect(AssetAliveOn(a, parse("2025-09-19"))).To(BeFalse())
+		Expect(AssetAliveOn(a, parse("2025-09-20"))).To(BeFalse())
+		Expect(AssetAliveOn(a, parse("1999-06-09"))).To(BeTrue())
+		Expect(AssetAliveOn(a, parse("1999-06-08"))).To(BeFalse())
 	})
 
 	It("treats unparseable listed/delisted strings as alive", func() {
 		// Permissive fallback matches assetsActiveInWindow's behavior
 		// on legacy rows with non-RFC3339 date strings.
 		a := mkDated(true, "garbage", "also-garbage")
-		Expect(assetAliveOn(a, parse("2020-01-01"))).To(BeTrue())
+		Expect(AssetAliveOn(a, parse("2020-01-01"))).To(BeTrue())
 	})
 })
