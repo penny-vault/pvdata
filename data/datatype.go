@@ -49,6 +49,7 @@ type Observation struct {
 	Estimate          *Estimate
 	Fundamental       *Fundamental
 	FundFee           *FundFee
+	FundPortfolio     *FundPortfolio
 	IndexChange       *IndexChange
 	IndexSnapshot     *IndexSnapshot
 	IntradayBar       *IntradayBar
@@ -89,7 +90,10 @@ type DataType struct {
 	Backend           Backend
 	IsPartitioned     bool
 	PartitionInterval string
-	ViewGenerator     ViewGenerator
+	// PartitionStartYear is the first year given monthly partitions. Zero
+	// means DefaultPartitionStartYear.
+	PartitionStartYear int
+	ViewGenerator      ViewGenerator
 
 	// DateColumn names the column used for FromDate/UntilDate WHERE bounds in
 	// a published view leg. An empty string disables date bounds entirely
@@ -112,6 +116,13 @@ type DataType struct {
 const (
 	PartitionInterval5Year   = ""
 	PartitionIntervalMonthly = "monthly"
+
+	// DefaultPartitionStartYear is the earliest year covered by monthly
+	// partitions. Monthly intervals are reserved for large tables, so the
+	// long historical tail of 5-year partitioning is not created.
+	DefaultPartitionStartYear = 2020
+	// FundHoldingStartYear is the year public N-PORT reports begin.
+	FundHoldingStartYear = 2019
 )
 
 const (
@@ -123,14 +134,19 @@ const (
 	EstimateKey          = "estimate"
 	FundFeeKey           = "fund-fee"
 	FundFeeFilesSuffix   = "_files"
-	FundamentalsKey      = "fundamental"
-	IndexSnapshotKey     = "index-snapshot"
-	IndexChangelogKey    = "index-changelog"
-	IntradayKey          = "intraday-bar"
-	MarketHolidaysKey    = "market-holidays"
-	MetricKey            = "metric"
-	QuoteKey             = "quote"
-	RatingKey            = "rating"
+	FundHoldingKey       = "fund-holding"
+	FundPortfolioKey     = "fund-portfolio"
+	// FundPortfolioLoadsSuffix names the table of SEC files and filings
+	// already read.
+	FundPortfolioLoadsSuffix = "_loads"
+	FundamentalsKey          = "fundamental"
+	IndexSnapshotKey         = "index-snapshot"
+	IndexChangelogKey        = "index-changelog"
+	IntradayKey              = "intraday-bar"
+	MarketHolidaysKey        = "market-holidays"
+	MetricKey                = "metric"
+	QuoteKey                 = "quote"
+	RatingKey                = "rating"
 )
 
 var DataTypes = map[string]*DataType{
@@ -330,6 +346,93 @@ loaded_at  TIMESTAMPTZ NOT NULL
 		// _files records which SEC bulk data set files have loaded, so a
 		// file that fails is tried again on the next run.
 		AuxiliaryTables: []string{FundFeeFilesSuffix},
+		Migrations:      []string{},
+		Version:         0,
+		IsPartitioned:   false,
+	},
+	FundHoldingKey: {
+		Name:       FundHoldingKey,
+		ViewName:   "fund_holdings",
+		DateColumn: "report_date",
+		// fund_id and report_date join to the fund-portfolio table.
+		// percent_of_net_assets is in percent: 7.5 means 7.5%.
+		// composite_figi and ticker are NULL when no library asset has the
+		// holding's CUSIP or ISIN, and always for derivatives.
+		Schema: `CREATE TABLE %[1]s (
+fund_id               TEXT     NOT NULL,
+report_date           DATE     NOT NULL,
+line_number           INT      NOT NULL,
+composite_figi        CHARACTER(12),
+ticker                TEXT,
+reported_ticker       TEXT,
+issuer_name           TEXT,
+title                 TEXT,
+issuer_lei            TEXT,
+cusip                 TEXT,
+isin                  TEXT,
+balance               DOUBLE PRECISION,
+units                 TEXT,
+currency_code         TEXT,
+value_usd             DOUBLE PRECISION,
+percent_of_net_assets DOUBLE PRECISION,
+payoff_profile        TEXT,
+asset_category        TEXT,
+issuer_category       TEXT,
+derivative_category   TEXT,
+country               TEXT,
+fair_value_level      SMALLINT,
+PRIMARY KEY (fund_id, report_date, line_number)
+) PARTITION BY RANGE (report_date);
+
+CREATE INDEX %[1]s_figi_idx ON %[1]s(composite_figi, report_date) WHERE composite_figi IS NOT NULL;`,
+		Migrations:         []string{},
+		Version:            0,
+		IsPartitioned:      true,
+		PartitionInterval:  PartitionIntervalMonthly,
+		PartitionStartYear: FundHoldingStartYear,
+	},
+	FundPortfolioKey: {
+		Name:       FundPortfolioKey,
+		ViewName:   "fund_portfolios",
+		DateColumn: "report_date",
+		DedupKeys:  []string{"fund_id", "report_date"},
+		// fund_id is the SEC series ID, or the CIK when there is no series.
+		// tickers and composite_figis list every share class.
+		// cash_not_in_holdings is cash reported apart from the positions;
+		// positions need not add up to net assets, with or without it.
+		Schema: `CREATE TABLE %[1]s (
+fund_id           TEXT        NOT NULL,
+report_date       DATE        NOT NULL,
+tickers           TEXT[]      NOT NULL,
+composite_figis   TEXT[]      NOT NULL,
+series_id         TEXT,
+cik               TEXT        NOT NULL,
+registrant_name   TEXT,
+fund_name         TEXT,
+fiscal_year_end   DATE,
+total_assets      DOUBLE PRECISION,
+total_liabilities DOUBLE PRECISION,
+net_assets        DOUBLE PRECISION,
+cash_not_in_holdings DOUBLE PRECISION,
+num_holdings      INT         NOT NULL,
+filed             DATE        NOT NULL,
+source_form       TEXT        NOT NULL,
+source_accession  TEXT        NOT NULL,
+fetched_at        TIMESTAMPTZ NOT NULL,
+PRIMARY KEY (fund_id, report_date)
+);
+
+CREATE INDEX %[1]s_tickers_idx ON %[1]s USING GIN (tickers);
+CREATE INDEX %[1]s_composite_figis_idx ON %[1]s USING GIN (composite_figis);
+CREATE INDEX %[1]s_filed_idx ON %[1]s(filed);
+
+CREATE TABLE %[1]s_loads (
+label     TEXT        PRIMARY KEY,
+loaded_at TIMESTAMPTZ NOT NULL
+);`,
+		// _loads records the SEC bulk files and individual filings already
+		// read, so each is downloaded once and a failed one is retried.
+		AuxiliaryTables: []string{FundPortfolioLoadsSuffix},
 		Migrations:      []string{},
 		Version:         0,
 		IsPartitioned:   false,

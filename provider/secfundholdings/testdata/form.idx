@@ -1,0 +1,15 @@
+Description:           Master Index of EDGAR Dissemination Feed by Form Type
+Last Data Received:    December 18, 2026
+Comments:              webmaster@sec.gov
+Anonymous FTP:         ftp://ftp.sec.gov/edgar/
+
+
+
+
+Form Type   Company Name                                                  CIK         Date Filed  File Name
+---------------------------------------------------------------------------------------------------------------------------------------------
+1                Ludlow Exchange, LLC (Security Futures Product Exchange)      2165203     2026-11-12  edgar/data/2165203/9999999997-26-001744.txt         
+NPORT-P          INVESCO QQQ TRUST, SERIES 1                                   1067839     2026-11-30  edgar/data/1067839/0001067839-26-000035.txt         
+NPORT-P          SPDR S&P 500 ETF TRUST                                        884394      2026-11-25  edgar/data/884394/0001410368-26-123764.txt          
+NPORT-P/A        AZZAD FUNDS                                                   1031008     2026-10-15  edgar/data/1031008/0002000324-26-005589.txt         
+NT NPORT-P       Exchange Listed Funds Trust                                   1547950     2026-10-05  edgar/data/1547950/0000910472-26-015689.txt         

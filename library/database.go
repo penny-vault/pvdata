@@ -592,6 +592,14 @@ func (myLibrary *Library) SaveObservations(queue <-chan *data.Observation, wg *s
 			}
 		}
 
+		if elem.FundPortfolio != nil {
+			if err := elem.FundPortfolio.SaveDB(ctx, subscription.DataTablesMap[data.FundPortfolioKey],
+				subscription.DataTablesMap[data.FundHoldingKey], conn); err != nil {
+				log.Error().Err(err).Msg("cannot save fund portfolio to database")
+				failures.Add(subscription.ID, 1)
+			}
+		}
+
 		if elem.EodQuote != nil && subscription.DataTablesMap[data.EODKey] != "" {
 			if err := elem.EodQuote.SaveDB(ctx, subscription.DataTablesMap[data.EODKey], conn); err != nil {
 				log.Error().Err(err).Msg("cannot save eod quote to database")

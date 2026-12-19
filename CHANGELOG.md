@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- A new SEC Fund Holdings subscription (`sec-fund-holdings`) collects every position of the mutual funds, ETFs, and closed-end funds in your library from SEC Form N-PORT, with history back to September 2019. Funds report once per fiscal quarter, about 60 days after it ends. New filings are picked up as they appear on EDGAR.
+- Each position has its CUSIP, ISIN, balance, dollar value, and percent of net assets, and is linked to the matching asset in your library when there is one. Bonds, cash, and derivatives are included. Derivatives are never linked to an asset, so an option on a stock does not count as owning it.
+- Share classes of the same fund, such as VTI and VTSAX, share one portfolio. When a fund amends a report, the new one replaces it.
+- A fund's positions do not always add up to 100% of its net assets. Many funds report cash separately, which is stored in `cash_not_in_holdings`, and leveraged funds, funds that lend securities, and funds that sell short can be far above or below 100%.
+- After each run, the log shows how many positions matched an asset and lists a sample of the funds that have no holdings. Money market funds do not file this form.
+- Create the `fund_portfolios` and `fund_holdings` views with `pvdata publish` after the first run. After adding funds to your library, run with `--lookback` to fill in their history.
+
 ## [0.11.3] - 2026-12-14
 
 ### Fixed

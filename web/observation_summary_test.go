@@ -46,6 +46,19 @@ var _ = Describe("summarizeObservation", func() {
 		Expect(summary).To(Equal("sp-500 2 constituents 2026-04-01"))
 	})
 
+	It("summarizes a FundPortfolio", func() {
+		obs := &data.Observation{
+			FundPortfolio: &data.FundPortfolio{
+				FundName:   "Vanguard Total Stock Market Index Fund",
+				ReportDate: time.Date(2026, 6, 30, 0, 0, 0, 0, time.UTC),
+				Holdings:   make([]data.FundHolding, 3),
+			},
+		}
+		typ, summary := summarizeObservation(obs)
+		Expect(typ).To(Equal("fund_portfolio"))
+		Expect(summary).To(Equal("Vanguard Total Stock Market Index Fund 3 holdings 2026-06-30"))
+	})
+
 	It("summarizes an IndexChange", func() {
 		obs := &data.Observation{
 			IndexChange: &data.IndexChange{
