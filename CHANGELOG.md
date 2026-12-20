@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The website footer shows the release version, such as `v0.12.1`, instead of a commit hash.
+
 ## [0.12.1] - 2026-12-19
 
 ### Changed
