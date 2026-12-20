@@ -418,6 +418,11 @@ var _ = Describe("datesToScore", func() {
 	It("stops before the end date", func() {
 		Expect(datesToScore(available, stored, available[0], available[3])).To(Equal(available[:3]))
 	})
+
+	It("never goes back before 2008, even when a lookback does", func() {
+		old := []time.Time{day("2007-11-30"), day("2007-12-31"), day("2008-01-31"), day("2008-02-29")}
+		Expect(datesToScore(old, nil, old[0], now)).To(Equal(old[2:]))
+	})
 })
 
 var _ = Describe("newSnapshot", func() {

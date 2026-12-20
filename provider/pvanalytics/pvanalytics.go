@@ -39,6 +39,9 @@ const (
 	calculationsKey = "calculations"
 )
 
+// earliestDate is the first date any calculation covers.
+var earliestDate = time.Date(2008, 1, 1, 0, 0, 0, 0, time.UTC)
+
 // calculation is one choice of the calculations setting.
 type calculation struct {
 	provider.ConfigOption
@@ -93,7 +96,7 @@ func (p *PVAnalytics) Datasets() map[string]provider.Dataset {
 			ConfigDescription: map[string]string{calculationsKey: "Which calculations to run:"},
 			ConfigOptions:     map[string][]provider.ConfigOption{calculationsKey: options},
 			DateRange: func() (time.Time, time.Time) {
-				return time.Date(1999, 1, 1, 0, 0, 0, 0, time.UTC), time.Now().UTC()
+				return earliestDate, time.Now().UTC()
 			},
 			Fetch: fetchAnalytics,
 		},
@@ -245,8 +248,8 @@ func calculateStyleAndSize(ctx context.Context, sub *pvlibrary.Subscription, emi
 // use filings and estimates that were loaded after they were first scored.
 const recentMonths = 2
 
-// datesToScore returns the dates before end that are not stored, are among the
-// latest, or are on or after since when that is set.
+// datesToScore returns the dates from earliestDate until end that are not
+// stored, are among the latest, or are on or after since when that is set.
 func datesToScore(available []time.Time, stored map[time.Time]bool, since, end time.Time) []time.Time {
 	var out []time.Time
 
@@ -254,7 +257,7 @@ func datesToScore(available []time.Time, stored map[time.Time]bool, since, end t
 		recent := i >= len(available)-recentMonths
 		requested := !since.IsZero() && !date.Before(since)
 
-		if date.Before(end) && (!stored[date] || recent || requested) {
+		if !date.Before(earliestDate) && date.Before(end) && (!stored[date] || recent || requested) {
 			out = append(out, date)
 		}
 	}
