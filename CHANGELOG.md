@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- PV Analytics Calculator starts in January 2008 and no longer calculates earlier months.
+
 ## [0.12.2] - 2026-12-20
 
 ### Changed
