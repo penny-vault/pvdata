@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - The website footer shows the release version, such as `v0.12.1`, instead of a commit hash.
+- Runs started with `pvdata run` show as running on the website, with their record count, and as cancelled if you stop them early. Before, they appeared only once they had finished.
 
 ## [0.12.1] - 2026-12-19
 

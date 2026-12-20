@@ -42,12 +42,25 @@ type SubscriptionStatus struct {
 	Error        error
 }
 
+// progressInterval is how often a run's record count is saved.
+const progressInterval = 10 * time.Second
+
+// RunRecorder saves the progress of runs, which the website shows.
+type RunRecorder interface {
+	BeginRun(ctx context.Context, summary data.RunSummary) (string, error)
+	UpdateRunProgress(ctx context.Context, runID string, numObservations int) error
+	FinalizeRun(ctx context.Context, runID string, summary data.RunSummary) error
+	MarkRunCancelled(ctx context.Context, runID string) error
+}
+
 // RunManager orchestrates subscription execution and emits events for the TUI.
 type RunManager struct {
 	subscriptions []*library.Subscription
 	myLibrary     *library.Library
+	recorder      RunRecorder
 	eventCh       chan RunEvent
 	statuses      map[uuid.UUID]*SubscriptionStatus
+	runID         string // the run in progress, if it was recorded
 	mu            sync.RWMutex
 }
 
@@ -64,6 +77,7 @@ func NewRunManager(myLibrary *library.Library, subscriptions []*library.Subscrip
 	return &RunManager{
 		subscriptions: subscriptions,
 		myLibrary:     myLibrary,
+		recorder:      myLibrary,
 		eventCh:       make(chan RunEvent, 100),
 		statuses:      statuses,
 	}
@@ -86,6 +100,46 @@ func (rm *RunManager) Statuses() []*SubscriptionStatus {
 	}
 
 	return result
+}
+
+// begin records that a subscription's run has started.
+func (rm *RunManager) begin(ctx context.Context, sub *library.Subscription) {
+	runID, err := rm.recorder.BeginRun(ctx, data.RunSummary{
+		StartTime:        time.Now(),
+		SubscriptionID:   sub.ID,
+		SubscriptionName: sub.Name,
+	})
+	if err != nil {
+		log.Error().Err(err).Str("subscription", sub.Name).Msg("could not record the start of the run")
+	}
+
+	rm.mu.Lock()
+	rm.runID = runID
+	rm.mu.Unlock()
+}
+
+// finish records how the run in progress ended.
+func (rm *RunManager) finish(ctx context.Context, summary data.RunSummary) error {
+	rm.mu.Lock()
+	runID := rm.runID
+	rm.runID = ""
+	rm.mu.Unlock()
+
+	return rm.recorder.FinalizeRun(ctx, runID, summary)
+}
+
+// Cancel records the run in progress, if any, as cancelled. Call it before
+// exiting early.
+func (rm *RunManager) Cancel(ctx context.Context) error {
+	rm.mu.RLock()
+	runID := rm.runID
+	rm.mu.RUnlock()
+
+	if runID == "" {
+		return nil
+	}
+
+	return rm.recorder.MarkRunCancelled(ctx, runID)
 }
 
 // RunAll executes all subscriptions sequentially, emitting events.
@@ -128,6 +182,8 @@ func (rm *RunManager) RunAll(ctx context.Context) {
 			continue
 		}
 
+		rm.begin(ctx, subscription)
+
 		fetchLogger := log.With().Str("SubscriptionID", subscription.ID.String()).Logger()
 		fetchCtx := fetchLogger.WithContext(ctx)
 
@@ -142,7 +198,7 @@ func (rm *RunManager) RunAll(ctx context.Context) {
 		wg.Add(1)
 
 		go rm.myLibrary.SaveObservations(outChan, &wg, nil, saveFailures)
-		go rm.countObservations(countChan, outChan)
+		go rm.countObservations(ctx, countChan, outChan)
 
 		subDataset.Fetch(fetchCtx, subscription, countChan, exitChan)
 
@@ -155,7 +211,7 @@ func (rm *RunManager) RunAll(ctx context.Context) {
 		saveFailures.Apply(&summaryMsg)
 
 		// Persist run history
-		if err := rm.myLibrary.SaveRunHistory(ctx, summaryMsg); err != nil {
+		if err := rm.finish(ctx, summaryMsg); err != nil {
 			log.Error().Err(err).Str("subscription", subscription.Name).Msg("failed to save run history")
 		}
 
@@ -197,13 +253,24 @@ func (rm *RunManager) RunAll(ctx context.Context) {
 	close(rm.eventCh)
 }
 
-func (rm *RunManager) countObservations(in <-chan *data.Observation, out chan<- *data.Observation) {
+func (rm *RunManager) countObservations(ctx context.Context, in <-chan *data.Observation, out chan<- *data.Observation) {
+	var lastSaved time.Time
+
 	for obs := range in {
 		rm.mu.Lock()
 		if s, ok := rm.statuses[obs.SubscriptionID]; ok {
 			s.RecordsCount++
 			count := s.RecordsCount
+			runID := rm.runID
 			rm.mu.Unlock()
+
+			if time.Since(lastSaved) >= progressInterval {
+				lastSaved = time.Now()
+
+				if err := rm.recorder.UpdateRunProgress(ctx, runID, count); err != nil {
+					log.Warn().Err(err).Msg("could not save run progress")
+				}
+			}
 
 			// Emit progress every 100 records to avoid flooding
 			if count%100 == 0 {

@@ -202,13 +202,13 @@ func (myLibrary *Library) FinalizeRun(ctx context.Context, runID string, summary
 	}
 	defer conn.Release()
 
-	// status='running' guard: a force-cancel may have already terminated this
-	// row to 'cancelled'. We must not overwrite a terminal state when the
-	// fetch goroutine eventually finishes and calls FinalizeRun.
+	// A cancelled row stays cancelled. A 'failed' row may be replaced: when
+	// the server starts it marks every running row failed, including those of
+	// `pvdata run` processes that are still going.
 	tag, err := conn.Exec(ctx,
 		`UPDATE run_history
 		 SET end_time = $1, num_observations = $2, status = $3
-		 WHERE id = $4 AND status = 'running'`,
+		 WHERE id = $4 AND status IN ('running', 'failed')`,
 		summary.EndTime, summary.NumObservations, StatusToString(summary.Status), runID,
 	)
 	if err != nil {
