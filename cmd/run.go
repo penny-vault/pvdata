@@ -7,9 +7,11 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/mattn/go-isatty"
@@ -198,6 +200,26 @@ provided then each subscription will execute sequentially.`,
 
 		runManager := tui.NewRunManager(myLibrary, result.Subscriptions)
 
+		// Without this, a run stopped early would show as running until the
+		// server restarts.
+		cancelRun := func() {
+			cancelCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+
+			if err := runManager.Cancel(cancelCtx); err != nil {
+				log.Error().Err(err).Msg("could not record that the run was cancelled")
+			}
+		}
+
+		signals := make(chan os.Signal, 1)
+		signal.Notify(signals, syscall.SIGINT, syscall.SIGTERM)
+
+		go func() {
+			<-signals
+			cancelRun()
+			os.Exit(130)
+		}()
+
 		// The TUI is opt-in: the default mode is headless (logs streamed
 		// to stderr) so `pvdata run` plays well with cron, scripts, and
 		// CI. Pass --tui to get the interactive run dashboard. In headless
@@ -212,7 +234,11 @@ provided then each subscription will execute sequentially.`,
 				log.Fatal().Msg("--tui requires a terminal; rerun without the flag for headless mode")
 			}
 
-			if err := tui.Run(ctx, myLibrary, runManager, logWriter); err != nil {
+			err := tui.Run(ctx, myLibrary, runManager, logWriter)
+
+			cancelRun()
+
+			if err != nil {
 				fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 				os.Exit(1)
 			}
