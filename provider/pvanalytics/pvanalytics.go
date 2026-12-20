@@ -20,6 +20,7 @@ package pvanalytics
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -30,18 +31,43 @@ import (
 	"github.com/rs/zerolog"
 )
 
-const datasetName = "Style and Size"
+const (
+	providerKey = "pv-analytics-calculator"
+	datasetName = "Analytics"
+
+	// calculationsKey is the setting that lists which calculations to run.
+	calculationsKey = "calculations"
+)
+
+// calculation is one choice of the calculations setting.
+type calculation struct {
+	provider.ConfigOption
+
+	run func(context.Context, *pvlibrary.Subscription, func(*data.AnalyticSnapshot)) error
+}
+
+var calculations = []calculation{
+	{
+		ConfigOption: provider.ConfigOption{
+			Value: "style-and-size",
+			Name:  "Style and Size",
+			Description: "Month-end style (value to growth) and size scores of US common stocks, " +
+				"and of the funds that hold them.",
+		},
+		run: calculateStyleAndSize,
+	},
+}
 
 // PVAnalytics is a derived provider: it reads the published views, not an
 // outside source.
 type PVAnalytics struct{}
 
 func init() {
-	provider.Register("pvanalytics", &PVAnalytics{})
+	provider.Register(providerKey, &PVAnalytics{})
 }
 
 func (p *PVAnalytics) Name() string {
-	return "pvanalytics"
+	return "PV Analytics Calculator"
 }
 
 func (p *PVAnalytics) Description() string {
@@ -53,21 +79,30 @@ func (p *PVAnalytics) ConfigDescription() map[string]string {
 }
 
 func (p *PVAnalytics) Datasets() map[string]provider.Dataset {
+	options := make([]provider.ConfigOption, 0, len(calculations))
+	for _, calc := range calculations {
+		options = append(options, calc.ConfigOption)
+	}
+
 	return map[string]provider.Dataset{
 		datasetName: {
 			Name: datasetName,
-			Description: "Month-end style (value to growth) and size scores of US common stocks, and of the funds that hold them. " +
+			Description: "Numbers calculated about stocks and funds. " +
 				"Reads the published views " + strings.Join(requiredViews, ", ") + ".",
-			DataTypes: []*data.DataType{data.DataTypes[data.AnalyticKey]},
+			DataTypes:         []*data.DataType{data.DataTypes[data.AnalyticKey]},
+			ConfigDescription: map[string]string{calculationsKey: "Which calculations to run:"},
+			ConfigOptions:     map[string][]provider.ConfigOption{calculationsKey: options},
 			DateRange: func() (time.Time, time.Time) {
 				return time.Date(1999, 1, 1, 0, 0, 0, 0, time.UTC), time.Now().UTC()
 			},
-			Fetch: fetchStyleAndSize,
+			Fetch: fetchAnalytics,
 		},
 	}
 }
 
-func fetchStyleAndSize(ctx context.Context, sub *pvlibrary.Subscription, out chan<- *data.Observation, exit chan<- data.RunSummary) {
+// fetchAnalytics runs the calculations the subscription chose. One that fails
+// does not stop the others.
+func fetchAnalytics(ctx context.Context, sub *pvlibrary.Subscription, out chan<- *data.Observation, exit chan<- data.RunSummary) {
 	logger := zerolog.Ctx(ctx)
 
 	summary := data.RunSummary{
@@ -84,12 +119,21 @@ func fetchStyleAndSize(ctx context.Context, sub *pvlibrary.Subscription, out cha
 	}()
 
 	if ticker, figi := provider.SecurityFilterFromContext(ctx); ticker != "" || figi != "" {
-		logger.Info().Msg("style and size: every score depends on the whole market, so --ticker and --figi do not apply; skipping")
+		logger.Info().Msg("analytics: calculations use the whole market, so --ticker and --figi do not apply; skipping")
 
 		return
 	}
 
-	err := calculate(ctx, sub, func(snapshot *data.AnalyticSnapshot) {
+	if err := new(PVAnalytics).Datasets()[datasetName].CheckConfig(sub.Config); err != nil {
+		logger.Error().Err(err).Msg("analytics: run failed")
+
+		summary.Status = data.RunFailed
+
+		return
+	}
+
+	chosen := provider.SplitChoices(sub.Config[calculationsKey])
+	emit := func(snapshot *data.AnalyticSnapshot) {
 		out <- &data.Observation{
 			AnalyticSnapshot: snapshot,
 			ObservationDate:  time.Now(),
@@ -98,16 +142,23 @@ func fetchStyleAndSize(ctx context.Context, sub *pvlibrary.Subscription, out cha
 		}
 
 		summary.NumObservations += len(snapshot.Analytics)
-	})
-	if err != nil {
-		logger.Error().Err(err).Msg("style and size: run failed")
+	}
 
-		summary.Status = data.RunFailed
+	for _, calc := range calculations {
+		if !slices.Contains(chosen, calc.Value) {
+			continue
+		}
+
+		if err := calc.run(ctx, sub, emit); err != nil {
+			logger.Error().Err(err).Str("Calculation", calc.Name).Msg("analytics: calculation failed")
+
+			summary.Status = data.RunFailed
+		}
 	}
 }
 
-// calculate scores the month ends chosen by datesToScore.
-func calculate(ctx context.Context, sub *pvlibrary.Subscription, emit func(*data.AnalyticSnapshot)) error {
+// calculateStyleAndSize scores the month ends chosen by datesToScore.
+func calculateStyleAndSize(ctx context.Context, sub *pvlibrary.Subscription, emit func(*data.AnalyticSnapshot)) error {
 	logger := zerolog.Ctx(ctx)
 
 	conn, err := sub.Library.AcquireWithTimeout(ctx)
@@ -130,7 +181,7 @@ func calculate(ctx context.Context, sub *pvlibrary.Subscription, emit func(*data
 		return err
 	}
 
-	stored, err := storedDates(ctx, conn, sub.DataTablesMap[data.AnalyticKey])
+	stored, err := storedDates(ctx, conn, sub.DataTablesMap[data.AnalyticKey], seriesNames[:])
 	if err != nil {
 		return err
 	}
@@ -230,6 +281,7 @@ func newSnapshot(date time.Time, stocks []stock, stockScores map[string]scores, 
 	snapshot := &data.AnalyticSnapshot{
 		PeriodStart: time.Date(date.Year(), date.Month(), 1, 0, 0, 0, 0, time.UTC),
 		EventDate:   date,
+		Series:      seriesNames[:],
 	}
 	added := make(map[string]bool, len(stockScores)+len(fundScores))
 

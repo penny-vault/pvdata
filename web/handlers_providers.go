@@ -20,9 +20,11 @@ import (
 )
 
 type providerDatasetResponse struct {
-	Name        string   `json:"name"`
-	Description string   `json:"description"`
-	DataTypes   []string `json:"data_types"`
+	Name              string                             `json:"name"`
+	Description       string                             `json:"description"`
+	DataTypes         []string                           `json:"data_types"`
+	ConfigDescription map[string]string                  `json:"config_description"`
+	ConfigOptions     map[string][]provider.ConfigOption `json:"config_options"`
 }
 
 // ProviderResponse describes a single provider and its datasets.
@@ -37,7 +39,7 @@ type ProviderResponse struct {
 func GetProviders(c fiber.Ctx) error {
 	result := make(map[string]ProviderResponse, len(provider.Map))
 
-	for name, p := range provider.Map {
+	for key, p := range provider.Map {
 		datasets := p.Datasets()
 		datasetMap := make(map[string]providerDatasetResponse, len(datasets))
 
@@ -48,14 +50,16 @@ func GetProviders(c fiber.Ctx) error {
 			}
 
 			datasetMap[dsKey] = providerDatasetResponse{
-				Name:        ds.Name,
-				Description: ds.Description,
-				DataTypes:   dtNames,
+				Name:              ds.Name,
+				Description:       ds.Description,
+				DataTypes:         dtNames,
+				ConfigDescription: ds.ConfigDescription,
+				ConfigOptions:     ds.ConfigOptions,
 			}
 		}
 
-		result[name] = ProviderResponse{
-			Name:              name,
+		result[key] = ProviderResponse{
+			Name:              p.Name(),
 			Description:       p.Description(),
 			ConfigDescription: p.ConfigDescription(),
 			Datasets:          datasetMap,

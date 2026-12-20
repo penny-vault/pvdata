@@ -218,6 +218,16 @@ func UpdateSubscription(c fiber.Ctx) error {
 		})
 	}
 
+	// Checked before anything is saved, so a bad setting changes nothing.
+	if p, ok := provider.Map[sub.Provider]; ok && req.Config != nil {
+		if err := p.Datasets()[sub.Dataset].CheckConfig(*req.Config); err != nil {
+			return c.Status(fiber.StatusBadRequest).JSON(HttpError{
+				Code:    "400",
+				Message: err.Error(),
+			})
+		}
+	}
+
 	conn, err := myLibrary.AcquireWithTimeout(ctx)
 	if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(HttpError{

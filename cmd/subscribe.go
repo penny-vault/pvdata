@@ -16,6 +16,7 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"math/rand"
@@ -136,10 +137,36 @@ Also see: subscriptions, unsubscribe`,
 		sort.Strings(promptKeys)
 
 		config := make(map[string]*string, len(mergedPrompts))
+		choices := make(map[string]*[]string, len(datasetObj.ConfigOptions))
 
 		if len(promptKeys) > 0 {
 			configFields := make([]huh.Field, 0, len(promptKeys))
 			for _, k := range promptKeys {
+				if options := datasetObj.ConfigOptions[k]; len(options) > 0 {
+					chosen := make([]string, 0, len(options))
+					fieldOptions := make([]huh.Option[string], 0, len(options))
+
+					for _, option := range options {
+						chosen = append(chosen, option.Value)
+						fieldOptions = append(fieldOptions, huh.NewOption(option.Name, option.Value))
+					}
+
+					choices[k] = &chosen
+					configFields = append(configFields, huh.NewMultiSelect[string]().
+						Title(mergedPrompts[k]).
+						Options(fieldOptions...).
+						Validate(func(selected []string) error {
+							if len(selected) == 0 {
+								return errors.New("choose at least one")
+							}
+
+							return nil
+						}).
+						Value(choices[k]))
+
+					continue
+				}
+
 				val := ""
 				config[k] = &val
 				configFields = append(configFields, huh.NewInput().Title(mergedPrompts[k]).Value(config[k]))
@@ -160,6 +187,10 @@ Also see: subscriptions, unsubscribe`,
 		subConfig := make(map[string]string, len(config))
 		for k, v := range config {
 			subConfig[k] = *v
+		}
+
+		for k, chosen := range choices {
+			subConfig[k] = strings.Join(*chosen, ",")
 		}
 
 		// create a new subscription
