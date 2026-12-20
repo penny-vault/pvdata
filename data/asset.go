@@ -69,6 +69,7 @@ const (
 	NYSEMktExchange Exchange = "XASE"
 	NMFQSExchange   Exchange = "NMFQS"
 	ARCAExchange    Exchange = "ARCX"
+	TexasExchange   Exchange = "TXSE"
 	IndexExchange   Exchange = "INDEX"
 	OTCExchange     Exchange = "OTC"
 	UnknownExchange Exchange = "UNK"

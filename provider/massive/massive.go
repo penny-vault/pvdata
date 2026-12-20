@@ -55,6 +55,7 @@ var (
 		"BATS": data.BATSExchange,
 		"XASE": data.NYSEMktExchange,
 		"XNYS": data.NYSEExchange,
+		"ARCX": data.ARCAExchange,
 	}
 	// massiveHolidayMarketMap collapses massive's per-exchange holiday rows
 	// into pvdata's canonical market label. NYSE and NASDAQ holidays describe
@@ -218,6 +219,9 @@ type massiveAssetFetcher struct {
 	branding           *brandingBudget
 	missingBrandingCap int
 	cooldown           globalBackoff
+
+	// directory is Nasdaq's symbol directory, nil when it is not usable.
+	directory map[string]data.Exchange
 
 	// walkWindowsByFigi and walkWindowsByCIK record the (firstSeen,
 	// lastSeen) pair for every asset observed during the historical
@@ -402,8 +406,8 @@ func downloadMassiveAssets(ctx context.Context, subscription *library.Subscripti
 	// Today's snapshot drives delisted-asset detection. It must reflect
 	// the API's current active=true universe, not a unioned historical
 	// view, otherwise tickers delisted during the lookback window would
-	// appear "still active" to delistedAssets() and never get marked
-	// inactive.
+	// appear "still active" to updateListingStatus() and never get
+	// marked inactive.
 	var todayUniverse []*data.Asset
 
 	for _, assetType := range massiveStockTypes {
@@ -418,6 +422,15 @@ func downloadMassiveAssets(ctx context.Context, subscription *library.Subscripti
 
 		todayUniverse = append(todayUniverse, tmpAssets...)
 	}
+
+	listings := listingsByTicker(todayUniverse)
+
+	directory, directoryErr := fetchNasdaqDirectory(ctx, nasdaqDirectoryURL, nasdaqDirectoryFiles, time.Now())
+	if directoryErr != nil {
+		logger.Warn().Err(directoryErr).Msg("no asset will change between active and inactive in this run")
+	}
+
+	api.directory = directory
 
 	// Walk business days in the lookback window using the API's as-of
 	// date parameter to discover tickers that were active during the
@@ -571,21 +584,25 @@ func downloadMassiveAssets(ctx context.Context, subscription *library.Subscripti
 		return
 	}
 
+	// A run for one security does not see the whole list, so it cannot
+	// tell which assets are no longer listed.
+	if tickerFilter == "" && figiFilter == "" {
+		inactive, err := api.updateListingStatus(ctx, todayUniverse, listings)
+		if err != nil {
+			logger.Error().Err(err).Msg("could not check which assets are listed")
+
+			runSummary.Status = data.RunFailed
+
+			return
+		}
+
+		assetDetail = withoutInactive(assetDetail, inactive)
+	}
+
 	// fetch asset details
 	logger.Info().Int("NumToQueryDetailsFor", len(assetDetail)).Msg("querying massive for asset details")
 
 	api.assetDetails(ctx, assetDetail)
-
-	// get delisting date for inactive assets — operates on today's
-	// snapshot only so the disjoint-set logic against active DB rows
-	// is correct.
-	err = api.delistedAssets(ctx, todayUniverse)
-	if err != nil {
-		// logged by caller
-		runSummary.Status = data.RunFailed
-
-		return
-	}
 
 	// Maintain PermID coverage for this provider's own asset table:
 	// resolve a capped batch of rows still missing org/instrument
@@ -1609,210 +1626,6 @@ func (api *massiveAssetFetcher) filterAssetsByLastUpdated(ctx context.Context, a
 	return assetDetail, nil
 }
 
-func (api *massiveAssetFetcher) delistedAssets(ctx context.Context, assets []*data.Asset) error {
-	logger := zerolog.Ctx(ctx)
-
-	nyc, err := time.LoadLocation("America/New_York")
-	if err != nil {
-		logger.Error().Err(err).Msg("could not load timezone")
-		return err
-	}
-
-	// Single-shot query against the pool — no need to hold a conn
-	// across the post-processing logic below.
-	pool := api.subscription.Library.Pool
-
-	assetMap := make(map[string]*data.Asset, len(assets))
-	for _, asset := range assets {
-		assetMap[asset.ID()] = asset
-	}
-
-	// get a list of assets that are currently active in the database
-	inactive := make([]*data.Asset, 0, 50)
-
-	rows, err := pool.Query(ctx, fmt.Sprintf(`SELECT
-		ticker,
-		composite_figi,
-		coalesce(share_class_figi, '') as share_class_figi,
-		coalesce(primary_exchange, '') as primary_exchange,
-		coalesce(asset_type::text, '') as asset_type,
-		active,
-		coalesce(name, '') as name,
-		coalesce(description, '') as description,
-		coalesce(corporate_url, '') as corporate_url,
-		coalesce(sector, '') as sector,
-		coalesce(industry, '') as industry,
-		sic_code,
-		coalesce(cik, '') as cik,
-		cusips,
-		isins,
-		other_identifiers,
-		similar_tickers,
-		tags,
-		coalesce(to_char(listed, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'), '') as listed,
-		coalesce(to_char(delisted, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'), '') as delisted,
-		coalesce(last_updated, '0001-01-01'::timestamp) as last_updated
-	FROM %s WHERE active=true`, api.subscription.DataTablesMap[data.AssetKey]))
-	if err != nil {
-		logger.Error().Err(err).Msg("error when querying database for active tickers")
-		return err
-	}
-
-	var dbActiveAssets []*data.Asset
-
-	err = pgxscan.ScanAll(&dbActiveAssets, rows)
-	if err != nil {
-		logger.Error().Err(err).Msg("error when scanning values into dbActiveAssets")
-		return err
-	}
-
-	// for all active database assets that are not in the response
-	// of active assets in massive, add to the potentially inactive list
-	for _, asset := range dbActiveAssets {
-		if _, ok := assetMap[asset.ID()]; !ok {
-			inactive = append(inactive, asset)
-		}
-	}
-
-	if len(inactive) == 0 {
-		// no inactive assets to consider
-		return nil
-	}
-
-	// build a lookup map of potential inactive assets
-	inactiveMap := make(map[string]*data.Asset, len(inactive))
-	for _, asset := range inactive {
-		log.Info().Str("InactivePossible", asset.ID()).Send()
-		inactiveMap[asset.ID()] = asset
-	}
-
-	deactivated := make(map[string]*data.Asset, len(inactiveMap))
-
-	for _, assetType := range massiveStockTypes {
-		// query massive for inactive assets
-		var respContent massiveResponse
-
-		if err := api.limiter.Wait(ctx); err != nil {
-			return err
-		}
-
-		const tickersURL = "https://api.massive.com/v3/reference/tickers"
-
-		logger.Info().
-			Str("URL", tickersURL).
-			Str("Active", "false").
-			Str("Sort", "last_updated_utc").
-			Str("Order", "desc").
-			Str("Limit", "1000").
-			Str("AssetType", assetType).
-			Msg("massive reference/tickers initial request (inactive lookup)")
-
-		resp, err := api.client.R().
-			SetQueryParam("active", "false").
-			SetQueryParam("sort", "last_updated_utc").
-			SetQueryParam("order", "desc").
-			SetQueryParam("limit", "1000").
-			SetQueryParam("type", assetType).
-			SetResult(&respContent).
-			Get(tickersURL)
-		if err != nil {
-			logger.Error().Err(err).Msg("error when retrieving inactive assets")
-		}
-
-		// limit the number of queries as a safety precaution to ensure
-		// that we are not in an infinite loop
-		maxQueries := 300
-		updatedCount := 0
-
-		for ii := 0; ii < maxQueries; ii++ {
-			if resp.StatusCode() >= 300 {
-				logger.Error().Int("StatusCode", resp.StatusCode()).Str("ResponseBody", string(resp.Body())).
-					Str("URL", "https://api.massive.com/v3/reference/tickers").
-					Msg("received an invalid status code when querying massive reference/tickers endpoint")
-
-				return fmt.Errorf("%w (%d): %s", ErrInvalidStatusCode, resp.StatusCode(), string(resp.Body()))
-			}
-
-			// de-serealize stock content
-			massiveAssets := make([]*massiveStock, 0, 1000)
-			if err := json.Unmarshal(*respContent.Results, &massiveAssets); err != nil {
-				log.Error().Err(err).Msg("json unmarshal of massive assets failed")
-				return err
-			}
-
-			logger.Debug().Int("ReceivedNAssets", len(massiveAssets)).Msg("got inactive tickers")
-
-			for _, massiveAsset := range massiveAssets {
-				lastUpdated, err := time.Parse(time.RFC3339, massiveAsset.LastUpdated)
-				if err != nil {
-					logger.Error().Err(err).Str("Ticker", massiveAsset.Ticker).Msg("could not parse last updated string for tickers")
-				}
-
-				lastUpdated = lastUpdated.In(nyc)
-
-				asset := data.Asset{
-					Ticker:        massiveTicker2PvTicker(massiveAsset.Ticker),
-					CompositeFigi: massiveAsset.CompositeFIGI,
-				}
-
-				// lookup the completely filled out asset and update its values
-				// publish the updated asset
-				if inactiveAsset, ok := inactiveMap[asset.ID()]; ok {
-					inactiveAsset.DelistingDate = strings.Split(massiveAsset.DelistDate, "T")[0]
-					inactiveAsset.LastUpdated = lastUpdated
-					inactiveAsset.Active = false
-					deactivated[asset.ID()] = inactiveAsset
-					api.publish(ctx, inactiveAsset)
-
-					updatedCount++
-				}
-			}
-
-			// check if all results have been returned
-			if respContent.Next == "" || updatedCount >= len(inactive) {
-				break
-			}
-
-			// get next result
-			next := respContent.Next
-			respContent.Next = ""
-
-			logger.Debug().Str("Next", next).Int("ii", ii).Msg("making next query")
-
-			if err := api.limiter.Wait(ctx); err != nil {
-				return err
-			}
-
-			resp, err = api.client.R().
-				SetResult(&respContent).
-				Get(next)
-			if err != nil {
-				logger.Error().Err(err).Msg("resty returned an error when querying reference/tickers")
-				return err
-			}
-		}
-	}
-
-	// find the disjoint set of Assets that are possibly inactive and those
-	// that were deactivated. Assets can only appear in the aforementioned set
-	// for a limited period of time before we mark them as inactive
-	for _, possibleInactiveAsset := range inactiveMap {
-		if _, ok := deactivated[possibleInactiveAsset.ID()]; !ok {
-			// asset was not de-activated ... check to see how old it is
-			timeSinceLastUpdate := time.Since(possibleInactiveAsset.LastUpdated)
-			if timeSinceLastUpdate > 14*24*time.Hour {
-				// if asset hasn't been updated in the last 14 days mark as
-				// inactive
-				possibleInactiveAsset.LastUpdated = time.Now().In(nyc)
-				possibleInactiveAsset.Active = false
-				api.publish(ctx, possibleInactiveAsset)
-			}
-		}
-	}
-
-	return nil
-}
-
 func (api *massiveAssetFetcher) assetDetails(ctx context.Context, assets []*data.Asset) {
 	logger := zerolog.Ctx(ctx)
 
@@ -2072,6 +1885,11 @@ func (api *massiveAssetFetcher) assetDetail(ctx context.Context, asset *data.Ass
 		ValidFor:             asset.ValidFor,
 	}
 
+	// Massive has no exchange for stocks on the Texas Stock Exchange.
+	if assetDetail.PrimaryExchange == "" && asset.ValidFor.IsZero() {
+		assetDetail.PrimaryExchange = api.directory[assetDetail.Ticker]
+	}
+
 	api.applyWalkDerivedDates(assetDetail)
 
 	if traceAsset(ctx, assetDetail.Ticker) {
@@ -2179,7 +1997,8 @@ func massiveTicker2PvTicker(ticker string) string {
 
 // massiveStockTypes are the Massive ticker types the Stock Tickers
 // dataset reads. ETV (exchange traded vehicles such as GLD, SLV and USO)
-// and ETS (single-security ETFs) are stored as ETF.
+// and ETS (single-security ETFs) are stored as ETF. Closed-end funds and
+// exchange-traded notes are left out on purpose.
 var massiveStockTypes = []string{"CS", "ADRC", "ETF", "ETV", "ETS"}
 
 // massiveAssetType maps a Massive ticker type to pvdata's asset type.

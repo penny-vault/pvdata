@@ -189,6 +189,7 @@ delisted timestamp,
 last_updated timestamp,
 icon_url TEXT,
 logo_url TEXT,
+missing_since DATE,
 PRIMARY KEY (ticker, composite_figi)
 );
 
@@ -208,8 +209,9 @@ CREATE INDEX %[1]s_search_idx ON %[1]s USING GIN (search);`,
 			 ALTER TABLE %[1]s ADD COLUMN IF NOT EXISTS logo_url TEXT;`,
 			`ALTER TABLE %[1]s ADD COLUMN IF NOT EXISTS organization_permid TEXT;
 			 ALTER TABLE %[1]s ADD COLUMN IF NOT EXISTS instrument_permid TEXT;`,
+			`ALTER TABLE %[1]s ADD COLUMN IF NOT EXISTS missing_since DATE;`,
 		},
-		Version:       2,
+		Version:       3,
 		IsPartitioned: false,
 	},
 	ConsensusKey: {

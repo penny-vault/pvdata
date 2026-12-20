@@ -27,11 +27,27 @@ Integration tests use build tag: `ginkgo run -race --tags=integration ./...`
 
 **TUI**: Built with charm/bubbletea v2. Interactive forms use charm/huh v2.
 
-**Web UI**: Vue 3 + Carbon Design System (`@carbon/vue`) in `web/ui/`. Go backend uses Fiber v2 in `web/`. Frontend is built with Vite and embedded into the Go binary via `go:embed`. Run `make build-ui` to build the frontend, or `make build` to build everything. Start the web server and subscription scheduler with `pvdata serve`.
+**Web UI**: Vue 3 + PrimeVue in `web/ui/`. Go backend uses Fiber v3 in `web/`. Frontend is built with Vite and embedded into the Go binary via `go:embed`. Run `make build-ui` to build the frontend, or `make build-all` to build the frontend and the binary. Start the web server and subscription scheduler with `pvdata serve`.
 
 **Data quality**: `checks/` defines a check registry with inline checks (run during imports in `SaveObservations`) and audit checks (run via `pvdata check`). Checks self-register in `checks/register.go` init(). Findings are written to the `data_quality_issues` table. The web UI has a Data Quality page at `/data-quality`. Key config: `healthchecks.data_quality_id` (optional healthcheck ping for `pvdata check`).
 
 **Web scraping**: `playwright_helpers/` wraps playwright-go with stealth evasion injection. To update stealth JS: `npx extract-stealth-evasions@latest` then copy `stealth.min.js` into `playwright_helpers/`.
+
+## Assets
+
+**Scope**: These are left out on purpose. Do not report them as missing or wrongly inactive, and do not add them:
+
+- Over-the-counter stocks. A stock that leaves its exchange for over-the-counter trading is inactive.
+- Closed-end funds and exchange-traded notes in the Massive pull (`massiveStockTypes` in `provider/massive/massive.go`).
+- Units, warrants, rights, and preferred shares. Massive labels some notes and preferred shares as common stock (`CS`).
+
+**Identity**: A security is identified by its composite FIGI, not its ticker. Tickers get reused by other companies, and a security keeps its FIGI when its ticker changes. Never attach a reused ticker's data to the old FIGI.
+
+**Status**: `active` means the asset is trading now. An inactive asset needs a delisting date. `listed` must never be null. Assets can relist. Take these dates from price bars or reference data, never from `last_updated` or the time of the run.
+
+**Evidence**: Our stored prices stop when an asset is marked inactive, so they cannot show that the status is wrong. Check the source by ticker. Tiingo can keep pricing a stock after it leaves its exchange, so its prices alone do not prove a listing.
+
+**Tickers**: pvdata writes share classes with `/` (`BRK/B`). Providers differ (`BRK.B`, `BRK-B`), so convert before matching.
 
 ## Conventions
 
