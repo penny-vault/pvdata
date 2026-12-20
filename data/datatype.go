@@ -128,11 +128,7 @@ const (
 )
 
 const (
-	AnalyticKey = "analytic"
-	// AnalyticParametersSuffix names the table of market-wide numbers the
-	// analytics were calculated from.
-	AnalyticParametersSuffix = "_parameters"
-
+	AnalyticKey          = "analytic"
 	AssetKey             = "asset-description"
 	ConsensusKey         = "consensus"
 	CustomKey            = "custom"
@@ -173,19 +169,10 @@ PRIMARY KEY (composite_figi, series, event_date)
 ) PARTITION BY RANGE (event_date);
 
 CREATE INDEX %[1]s_ticker_idx ON %[1]s(ticker, series);
-CREATE INDEX %[1]s_event_date_idx ON %[1]s(event_date, series);
-
-CREATE TABLE %[1]s_parameters (
-event_date DATE             NOT NULL,
-size_group TEXT             NOT NULL,
-name       TEXT             NOT NULL,
-value      DOUBLE PRECISION NOT NULL,
-PRIMARY KEY (event_date, size_group, name)
-);`,
-		AuxiliaryTables: []string{AnalyticParametersSuffix},
-		Migrations:      []string{},
-		Version:         0,
-		IsPartitioned:   true,
+CREATE INDEX %[1]s_event_date_idx ON %[1]s(event_date, series);`,
+		Migrations:    []string{`DROP TABLE IF EXISTS %[1]s_parameters;`},
+		Version:       1,
+		IsPartitioned: true,
 	},
 	AssetKey: {
 		Name:          AssetKey,

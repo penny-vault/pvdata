@@ -46,15 +46,6 @@ type Analytic struct {
 	Coverage      float64
 }
 
-// AnalyticParameter is a market-wide number the analytics of a date were
-// calculated from, such as a size cutoff. Group is empty when it applies to
-// every security.
-type AnalyticParameter struct {
-	Group string
-	Name  string
-	Value float64
-}
-
 // AnalyticSnapshot holds everything a provider calculated for one date.
 type AnalyticSnapshot struct {
 	EventDate time.Time
@@ -62,7 +53,6 @@ type AnalyticSnapshot struct {
 	// month. Saving it replaces every date from PeriodStart to EventDate.
 	PeriodStart time.Time
 	Analytics   []Analytic
-	Parameters  []AnalyticParameter
 }
 
 func (snapshot *AnalyticSnapshot) MarshalZerologObject(e *zerolog.Event) {
@@ -84,18 +74,14 @@ func (snapshot *AnalyticSnapshot) SaveDB(ctx context.Context, tbl string, dbConn
 		}
 	}()
 
-	parameterTbl := tbl + AnalyticParametersSuffix
-
 	start := snapshot.PeriodStart
 	if start.IsZero() {
 		start = snapshot.EventDate
 	}
 
-	for _, name := range []string{tbl, parameterTbl} {
-		if _, err := tx.Exec(ctx, fmt.Sprintf(`DELETE FROM %s WHERE event_date BETWEEN $1 AND $2`, name),
-			start, snapshot.EventDate); err != nil {
-			return fmt.Errorf("replace %s: %w", name, err)
-		}
+	if _, err := tx.Exec(ctx, fmt.Sprintf(`DELETE FROM %s WHERE event_date BETWEEN $1 AND $2`, tbl),
+		start, snapshot.EventDate); err != nil {
+		return fmt.Errorf("replace %s: %w", tbl, err)
 	}
 
 	if _, err := tx.CopyFrom(ctx, pgx.Identifier{tbl},
@@ -106,16 +92,6 @@ func (snapshot *AnalyticSnapshot) SaveDB(ctx context.Context, tbl string, dbConn
 			return []any{row.Ticker, row.CompositeFigi, snapshot.EventDate, row.Series, row.Value, row.Coverage}, nil
 		})); err != nil {
 		return fmt.Errorf("save analytics: %w", err)
-	}
-
-	if _, err := tx.CopyFrom(ctx, pgx.Identifier{parameterTbl},
-		[]string{"event_date", "size_group", "name", "value"},
-		pgx.CopyFromSlice(len(snapshot.Parameters), func(i int) ([]any, error) {
-			row := &snapshot.Parameters[i]
-
-			return []any{snapshot.EventDate, row.Group, row.Name, row.Value}, nil
-		})); err != nil {
-		return fmt.Errorf("save analytic parameters: %w", err)
 	}
 
 	return tx.Commit(ctx)

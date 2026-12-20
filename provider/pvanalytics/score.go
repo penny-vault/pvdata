@@ -44,11 +44,6 @@ var factorWeights = [numFactors]float64{0.5, 0.125, 0.125, 0.125, 0.125}
 // dividendFactor is the index of the dividend yield, which every stock has.
 const dividendFactor = 4
 
-var (
-	valueNames  = [numFactors]string{"forward-earnings-yield", "book-yield", "sales-yield", "cash-flow-yield", "dividend-yield"}
-	growthNames = [numFactors]string{"long-term-growth", "earnings-growth", "sales-growth", "book-value-growth", "cash-flow-growth"}
-)
-
 // seriesNames gives the order of the values in scores.
 var seriesNames = [...]string{data.StyleScore, data.SizeScore, data.ValueScore, data.GrowthScore}
 
@@ -83,18 +78,16 @@ func (s *scores) set(i int, value float64) {
 	s.value[i], s.coverage[i] = value, 1
 }
 
-// scoreStocks returns the scores of every stock by FIGI, and the numbers they
-// were calculated from. Each company counts once in those numbers, and all its
-// share classes get a score.
-func scoreStocks(stocks []stock) (map[string]scores, []data.AnalyticParameter, error) {
+// scoreStocks returns the scores of every stock by FIGI. Each company counts
+// once in the cutoffs and averages, and all its share classes get a score.
+func scoreStocks(stocks []stock) (map[string]scores, error) {
 	companies := representatives(stocks)
 
 	large, mid, err := sizeCutoffs(companies)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
-	parameters := []data.AnalyticParameter{{Name: "large-cutoff", Value: large}, {Name: "mid-cutoff", Value: mid}}
 	out := make(map[string]scores, len(stocks))
 	members := make(map[string][]stock)
 	caps := make(map[string]float64, len(companies))
@@ -114,8 +107,7 @@ func scoreStocks(stocks []stock) (map[string]scores, []data.AnalyticParameter, e
 	}
 
 	for _, group := range []string{largeGroup, midGroup, smallGroup} {
-		model, modelParameters := fitGroup(group, members[group])
-		parameters = append(parameters, modelParameters...)
+		model := fitGroup(members[group])
 
 		for _, s := range classes[group] {
 			result := scores{}
@@ -140,7 +132,7 @@ func scoreStocks(stocks []stock) (map[string]scores, []data.AnalyticParameter, e
 		}
 	}
 
-	return out, parameters, nil
+	return out, nil
 }
 
 // representatives returns one share class per company, carrying the company's
@@ -300,19 +292,9 @@ type groupModel struct {
 }
 
 // fitGroup measures a size group from one share class per company.
-func fitGroup(group string, companies []stock) (*groupModel, []data.AnalyticParameter) {
+func fitGroup(companies []stock) *groupModel {
 	// A dividend yield alone says too little to call a stock cheap.
 	model := &groupModel{value: side{required: dividendFactor}, growth: side{required: numFactors}}
-
-	var parameters []data.AnalyticParameter
-
-	record := func(name string, d distribution) {
-		if d.usable() {
-			parameters = append(parameters,
-				data.AnalyticParameter{Group: group, Name: name + "-mean", Value: d.mean},
-				data.AnalyticParameter{Group: group, Name: name + "-std-dev", Value: d.stdDev})
-		}
-	}
 
 	for i := range numFactors {
 		values := samples(companies, func(s stock) float64 { return s.value[i] })
@@ -326,9 +308,6 @@ func fitGroup(group string, companies []stock) (*groupModel, []data.AnalyticPara
 		}
 
 		model.growth.factors[i] = trimmedDistribution(samples(companies, func(s stock) float64 { return s.growth[i] }))
-
-		record(valueNames[i], model.value.factors[i])
-		record(growthNames[i], model.growth.factors[i])
 	}
 
 	model.style = weightedDistribution(samples(companies, func(s stock) float64 {
@@ -342,9 +321,7 @@ func fitGroup(group string, companies []stock) (*groupModel, []data.AnalyticPara
 		return growth - value
 	}))
 
-	record("growth-minus-value", model.style)
-
-	return model, parameters
+	return model
 }
 
 type sample struct {

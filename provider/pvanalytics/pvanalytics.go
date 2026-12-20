@@ -166,7 +166,7 @@ func calculate(ctx context.Context, sub *pvlibrary.Subscription, emit func(*data
 
 		stocks := lib.stocksOn(quotes, date)
 
-		stockScores, parameters, err := scoreStocks(stocks)
+		stockScores, err := scoreStocks(stocks)
 		if err != nil || len(stocks) < minCoverage {
 			logger.Warn().Err(err).Str("Date", date.Format(time.DateOnly)).Int("Stocks", len(stocks)).
 				Msg("style and size: skipped a month end with too few US common stocks")
@@ -179,7 +179,7 @@ func calculate(ctx context.Context, sub *pvlibrary.Subscription, emit func(*data
 			return err
 		}
 
-		snapshot := newSnapshot(date, stocks, stockScores, portfolios, scoreFunds(portfolios, stockScores), parameters)
+		snapshot := newSnapshot(date, stocks, stockScores, portfolios, scoreFunds(portfolios, stockScores))
 		emit(snapshot)
 
 		logger.Info().Str("Date", date.Format(time.DateOnly)).Int("Stocks", len(stocks)).
@@ -224,13 +224,12 @@ func countStyle(all map[string]scores) int {
 }
 
 func newSnapshot(date time.Time, stocks []stock, stockScores map[string]scores, portfolios []*portfolio,
-	fundScores map[string]scores, parameters []data.AnalyticParameter,
+	fundScores map[string]scores,
 ) *data.AnalyticSnapshot {
 	// One date per month: late prices can move the month end.
 	snapshot := &data.AnalyticSnapshot{
 		PeriodStart: time.Date(date.Year(), date.Month(), 1, 0, 0, 0, 0, time.UTC),
 		EventDate:   date,
-		Parameters:  parameters,
 	}
 	added := make(map[string]bool, len(stockScores)+len(fundScores))
 
