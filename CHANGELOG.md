@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.12.3] - 2026-12-20
+
 ### Changed
 
 - PV Analytics Calculator starts in January 2008 and no longer calculates earlier months.
@@ -365,7 +367,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `pvdata run` respects the `--lookback` flag for SEC imports.
 - SEC fundamentals accuracy improvements across many filer types.
 
-[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.12.2...HEAD
+[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.12.3...HEAD
+[0.12.3]: https://github.com/penny-vault/pvdata/compare/v0.12.2...v0.12.3
 [0.12.2]: https://github.com/penny-vault/pvdata/compare/v0.12.1...v0.12.2
 [0.12.1]: https://github.com/penny-vault/pvdata/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/penny-vault/pvdata/compare/v0.11.3...v0.12.0
