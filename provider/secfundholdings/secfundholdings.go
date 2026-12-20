@@ -28,11 +28,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/rs/zerolog"
 	"golang.org/x/sync/errgroup"
 
 	"github.com/penny-vault/pvdata/data"
+	"github.com/penny-vault/pvdata/figi"
 	"github.com/penny-vault/pvdata/library"
 	"github.com/penny-vault/pvdata/provider"
 	"github.com/penny-vault/pvdata/provider/edgar"
@@ -46,11 +46,11 @@ const (
 	// filingWorkers is how many EDGAR filings are read at once. The client
 	// still keeps to SEC's request rate.
 	filingWorkers = 4
-	// recordEvery is how many skipped filings are recorded at a time.
-	recordEvery = 500
-	// maxMissedListed caps the tickers listed in the coverage summary; the
-	// count is always complete.
-	maxMissedListed = 50
+	// filingBatch is how many EDGAR filings are saved at a time.
+	filingBatch = 200
+	// overlapDays is how far before the last successful run a run starts, for
+	// filings that reached EDGAR's index late.
+	overlapDays = 7
 )
 
 func init() {
@@ -78,11 +78,8 @@ func (p *SECFundHoldings) Datasets() map[string]provider.Dataset {
 	return map[string]provider.Dataset{
 		"Fund Holdings": {
 			Name:        "Fund Holdings",
-			Description: "Positions of mutual funds, ETFs and closed-end funds, except bonds and loans, once per fiscal quarter since 2019.",
-			DataTypes: []*data.DataType{
-				data.DataTypes[data.FundPortfolioKey],
-				data.DataTypes[data.FundHoldingKey],
-			},
+			Description: "Holdings of mutual funds, ETFs and closed-end funds, except bonds, loans and derivatives, once per fiscal quarter since 2019.",
+			DataTypes:   []*data.DataType{data.DataTypes[data.IndexSnapshotKey]},
 			DateRange: func() (time.Time, time.Time) {
 				return time.Date(2019, 9, 30, 0, 0, 0, 0, time.UTC), time.Now().UTC()
 			},
@@ -125,79 +122,78 @@ func fetchHoldings(ctx context.Context, sub *library.Subscription, out chan<- *d
 		return
 	}
 
-	run.send = func(obs *data.Observation) {
-		obs.ObservationDate = time.Now()
-		obs.SubscriptionID = sub.ID
-		obs.SubscriptionName = sub.Name
-
-		out <- obs
-
-		if obs.FundPortfolio != nil {
-			summary.NumObservations++
+	run.send = func(snapshot *data.IndexSnapshot) {
+		out <- &data.Observation{
+			IndexSnapshot:    snapshot,
+			ObservationDate:  time.Now(),
+			SubscriptionID:   sub.ID,
+			SubscriptionName: sub.Name,
 		}
+
+		summary.NumObservations++
 	}
 
 	if err := run.fetch(ctx); err != nil {
-		logger.Error().Err(err).Msg("fund holdings: run incomplete; what is missing will be tried again next run")
+		logger.Error().Err(err).Msg("fund holdings: run incomplete; the next run starts from the same date")
 
 		summary.Status = data.RunFailed
 	}
 
-	run.logCoverage(logger)
-}
-
-type storedFiling struct {
-	filed     time.Time
-	accession string
+	logger.Info().
+		Int("DataSets", run.bulkFiles).
+		Int("RecentFilings", run.filings).
+		Int("Portfolios", run.portfolios).
+		Int("Snapshots", summary.NumObservations).
+		Int("HoldingsWithoutFigi", run.resolver.unidentified).
+		Msg("fund holdings: run summary")
 }
 
 // fetchRun holds the state of one Fetch.
 type fetchRun struct {
-	sub       *library.Subscription
-	client    *edgar.Client
-	fetchedAt time.Time
-	send      func(*data.Observation)
-	matcher   Matcher
-	index     *FundIndex
-	funds     map[string]*data.Asset
+	client   *edgar.Client
+	send     func(*data.IndexSnapshot)
+	resolver *Resolver
+	index    *FundIndex
 
-	// since is set by --lookback: bulk files and filings from then on are
-	// read again even when already stored.
+	// since is the first filing date to read, or zero to read everything.
 	since time.Time
-	// filtered is set by --ticker or --figi. Such a run reads only some
-	// funds, so it records nothing as read.
-	filtered bool
-	// loads holds the bulk files and filings earlier runs read.
-	loads map[string]bool
-	// stored holds the filing each stored portfolio came from.
-	stored map[portfolioKey]storedFiling
 
-	bulkFiles   int
-	filings     int
-	holdings    int
-	matched     int
-	derivatives int
+	bulkFiles  int
+	filings    int
+	portfolios int
 }
 
 func newFetchRun(ctx context.Context, sub *library.Subscription, userAgent string) (*fetchRun, error) {
-	if sub.DataTablesMap[data.FundPortfolioKey] == "" {
-		return nil, fmt.Errorf("the subscription must include the %s data type", data.FundPortfolioKey)
+	if sub.DataTablesMap[data.IndexSnapshotKey] == "" {
+		return nil, fmt.Errorf("the subscription must include the %s data type", data.IndexSnapshotKey)
 	}
 
-	run := &fetchRun{
-		sub:       sub,
-		client:    edgar.NewClient(userAgent, sub.Config["rateLimit"]),
-		fetchedAt: time.Now(),
-		loads:     make(map[string]bool),
-		stored:    make(map[portfolioKey]storedFiling),
-	}
+	run := &fetchRun{client: edgar.NewClient(userAgent, sub.Config["rateLimit"])}
 
 	if lookback := provider.LookbackFromContext(ctx, 0); lookback > 0 {
 		run.since = time.Now().UTC().Add(-lookback).Truncate(24 * time.Hour)
+	} else {
+		last, err := sub.Library.LastSuccessfulRun(ctx, sub.ID)
+		if err != nil {
+			return nil, fmt.Errorf("find the last successful run: %w", err)
+		}
+
+		if !last.IsZero() {
+			run.since = last.Truncate(24*time.Hour).AddDate(0, 0, -overlapDays)
+		}
 	}
 
-	if err := run.loadLibraryState(ctx); err != nil {
-		return nil, err
+	assets, err := loadAssets(ctx, sub.Library)
+	if err != nil {
+		return nil, fmt.Errorf("load assets: %w", err)
+	}
+
+	run.resolver = &Resolver{
+		Assets:      data.BuildAssetIndex(assets),
+		LookupCUSIP: figi.LookupCUSIPs,
+		LookupISIN:  figi.LookupISINs,
+		SaveCUSIPs:  sub.Library.AddCUSIPs,
+		SaveISINs:   sub.Library.AddISINs,
 	}
 
 	body, err := run.client.Get(ctx, edgar.FundTickersURL)
@@ -219,138 +215,44 @@ func newFetchRun(ctx context.Context, sub *library.Subscription, userAgent strin
 		return nil, err
 	}
 
-	run.index = NewFundIndex(run.funds, classes, issuers)
+	run.index = NewFundIndex(edgar.ActiveFunds(assets), classes, issuers)
 
 	if ticker, figi := provider.SecurityFilterFromContext(ctx); ticker != "" || figi != "" {
-		run.filtered = true
 		run.index = run.index.Only(ticker, figi)
 	}
 
 	return run, nil
 }
 
-func (run *fetchRun) loadsTable() string {
-	return run.sub.DataTablesMap[data.FundPortfolioKey] + data.FundPortfolioLoadsSuffix
-}
-
-// loadLibraryState reads the library's assets and what earlier runs stored.
-func (run *fetchRun) loadLibraryState(ctx context.Context) error {
-	conn, err := run.sub.Library.AcquireWithTimeout(ctx)
+func loadAssets(ctx context.Context, myLibrary *library.Library) ([]*data.Asset, error) {
+	conn, err := myLibrary.AcquireWithTimeout(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer conn.Release()
 
-	assets, err := data.AllAssets(ctx, conn)
-	if err != nil {
+	return data.AllAssets(ctx, conn)
+}
+
+// save resolves the portfolios' holdings and sends their snapshots in order.
+func (run *fetchRun) save(ctx context.Context, portfolios []*Portfolio) error {
+	if err := run.resolver.Resolve(ctx, portfolios...); err != nil {
 		return err
 	}
 
-	run.funds = edgar.ActiveFunds(assets)
-	run.matcher = Matcher{Assets: data.BuildAssetIndex(assets)}
-
-	if err := run.readLoads(ctx, conn); err != nil {
-		return fmt.Errorf("read loaded files: %w", err)
+	for _, portfolio := range portfolios {
+		for _, snapshot := range portfolio.Snapshots() {
+			run.send(snapshot)
+		}
 	}
 
-	if err := run.readStored(ctx, conn); err != nil {
-		return fmt.Errorf("read stored portfolios: %w", err)
-	}
+	run.portfolios += len(portfolios)
 
 	return nil
 }
 
-func (run *fetchRun) readLoads(ctx context.Context, conn *pgxpool.Conn) error {
-	rows, err := conn.Query(ctx, fmt.Sprintf(`SELECT label FROM %s`, run.loadsTable()))
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var label string
-		if err := rows.Scan(&label); err != nil {
-			return err
-		}
-
-		run.loads[label] = true
-	}
-
-	return rows.Err()
-}
-
-func (run *fetchRun) readStored(ctx context.Context, conn *pgxpool.Conn) error {
-	rows, err := conn.Query(ctx, fmt.Sprintf(`SELECT fund_id, report_date, filed, source_accession FROM %s`,
-		run.sub.DataTablesMap[data.FundPortfolioKey]))
-	if err != nil {
-		return err
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var (
-			key    portfolioKey
-			filing storedFiling
-		)
-
-		if err := rows.Scan(&key.fundID, &key.reportDate, &filing.filed, &filing.accession); err != nil {
-			return err
-		}
-
-		run.stored[key] = filing
-	}
-
-	return rows.Err()
-}
-
-// recordLoads notes filings that need not be read again.
-func (run *fetchRun) recordLoads(ctx context.Context, labels []string) error {
-	if run.filtered || len(labels) == 0 {
-		return nil
-	}
-
-	conn, err := run.sub.Library.AcquireWithTimeout(ctx)
-	if err != nil {
-		return err
-	}
-	defer conn.Release()
-
-	return data.SaveFundPortfolioLoads(ctx, run.sub.DataTablesMap[data.FundPortfolioKey], labels, conn)
-}
-
-// needed reports whether a portfolio should be saved: none is stored, the
-// stored one is from an earlier filing, or --lookback asked for it again.
-func (run *fetchRun) needed(portfolio *data.FundPortfolio) bool {
-	stored, ok := run.stored[portfolioKey{portfolio.FundID, portfolio.ReportDate}]
-	if !ok || filedBefore(stored.filed, stored.accession, portfolio.Filed, portfolio.SourceAccession) {
-		return true
-	}
-
-	return stored.accession == portfolio.SourceAccession && run.again(portfolio.Filed)
-}
-
-// again reports whether --lookback covers the date.
-func (run *fetchRun) again(filed time.Time) bool {
-	return !run.since.IsZero() && !filed.Before(run.since)
-}
-
-func (run *fetchRun) emit(portfolio *data.FundPortfolio) {
-	for i := range portfolio.Holdings {
-		switch {
-		case portfolio.Holdings[i].DerivativeCategory != "":
-			run.derivatives++
-		case portfolio.Holdings[i].CompositeFigi != "":
-			run.matched++
-		}
-	}
-
-	run.holdings += len(portfolio.Holdings)
-	run.stored[portfolioKey{portfolio.FundID, portfolio.ReportDate}] = storedFiling{portfolio.Filed, portfolio.SourceAccession}
-	run.send(&data.Observation{FundPortfolio: portfolio})
-}
-
-// fetch reads the bulk files not yet loaded, oldest first, then the EDGAR
-// filings made after the newest one.
+// fetch reads the bulk files, oldest first, then the EDGAR filings made after
+// the newest one. Amendments come after what they amend, so they replace it.
 func (run *fetchRun) fetch(ctx context.Context) error {
 	logger := zerolog.Ctx(ctx)
 
@@ -364,38 +266,31 @@ func (run *fetchRun) fetch(ctx context.Context) error {
 		return fmt.Errorf("no data sets listed at %s", DataSetsPageURL)
 	}
 
-	toLoad := FilesToLoad(files, run.loads, run.since)
+	toLoad := FilesToLoad(files, run.since)
 
 	logger.Info().Int("Listed", len(files)).Int("Files", len(toLoad)).Msg("fund holdings: loading data sets")
 
-	var failed []error
-
 	for _, file := range toLoad {
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-
 		if err := run.loadBulkFile(ctx, file); err != nil {
-			logger.Error().Err(err).Str("File", file.Label).Msg("fund holdings: data set failed")
-
-			failed = append(failed, fmt.Errorf("data set %s: %w", file.Label, err))
+			return fmt.Errorf("data set %s: %w", file.Label, err)
 		}
 	}
 
-	if err := run.loadRecentFilings(ctx, files[len(files)-1].PeriodEnd.AddDate(0, 0, 1)); err != nil {
-		failed = append(failed, err)
+	start := files[len(files)-1].PeriodEnd.AddDate(0, 0, 1)
+	if run.since.After(start) {
+		start = run.since
 	}
 
-	return errors.Join(failed...)
+	return run.loadRecentFilings(ctx, start)
 }
 
-// FilesToLoad returns the bulk files to read: those not yet loaded or, with
-// --lookback, every file that can hold filings made since then and no others.
-func FilesToLoad(files []edgar.BulkFile, loaded map[string]bool, since time.Time) []edgar.BulkFile {
+// FilesToLoad returns the bulk files that can hold filings made since a date,
+// or every file when the date is zero.
+func FilesToLoad(files []edgar.BulkFile, since time.Time) []edgar.BulkFile {
 	var out []edgar.BulkFile
 
 	for _, file := range files {
-		if since.IsZero() && !loaded[file.Label] || !since.IsZero() && !file.PeriodEnd.Before(since) {
+		if !file.PeriodEnd.Before(since) {
 			out = append(out, file)
 		}
 	}
@@ -422,31 +317,18 @@ func (run *fetchRun) loadBulkFile(ctx context.Context, file edgar.BulkFile) erro
 		return err
 	}
 
-	var portfolios []*data.FundPortfolio
+	portfolios := LatestPortfolios(filings, run.index)
 
-	for _, portfolio := range LatestPortfolios(filings, run.index, run.fetchedAt) {
-		if run.needed(portfolio) {
-			portfolio.SourceFile = file.Label
-			portfolios = append(portfolios, portfolio)
-		}
-	}
-
-	count := len(portfolios)
-
-	if err := ReadBulkHoldings(ctx, &archive.Reader, portfolios, run.matcher, maxHoldingsInMemory, run.emit); err != nil {
+	if err := ReadBulkHoldings(ctx, &archive.Reader, portfolios, maxHoldingsInMemory, func(batch []*Portfolio) error {
+		return run.save(ctx, batch)
+	}); err != nil {
 		return err
 	}
 
 	run.bulkFiles++
 
-	zerolog.Ctx(ctx).Info().Str("File", file.Label).Int("Filings", len(filings)).Int("Portfolios", count).
+	zerolog.Ctx(ctx).Info().Str("File", file.Label).Int("Filings", len(filings)).Int("Portfolios", len(portfolios)).
 		Msg("fund holdings: loaded data set")
-
-	// Sent behind the portfolios so the file counts as loaded only once they
-	// are all saved.
-	if !run.filtered {
-		run.send(&data.Observation{FundPortfolioLoad: &data.FundPortfolioLoad{Label: file.Label}})
-	}
 
 	return nil
 }
@@ -465,15 +347,10 @@ func formIndexURLs(start, end time.Time) []string {
 	return out
 }
 
-// recentEntries lists the filings made from start on, by registrants of
-// library funds, that no earlier run has read.
+// recentEntries lists the filings made from start on by registrants of library
+// funds, in filing order.
 func (run *fetchRun) recentEntries(ctx context.Context, start time.Time) ([]IndexEntry, error) {
 	ciks := run.index.ciks()
-
-	read := make(map[string]bool, len(run.stored))
-	for _, filing := range run.stored {
-		read[filing.accession] = true
-	}
 
 	var out []IndexEntry
 
@@ -491,15 +368,9 @@ func (run *fetchRun) recentEntries(ctx context.Context, start time.Time) ([]Inde
 		}
 
 		for _, entry := range ParseFormIndex(body) {
-			if !ciks[entry.CIK] || entry.Filed.Before(start) {
-				continue
+			if ciks[entry.CIK] && !entry.Filed.Before(start) {
+				out = append(out, entry)
 			}
-
-			if (read[entry.Accession] || run.loads[entry.Accession]) && !run.again(entry.Filed) {
-				continue
-			}
-
-			out = append(out, entry)
 		}
 	}
 
@@ -510,184 +381,77 @@ func (run *fetchRun) recentEntries(ctx context.Context, start time.Time) ([]Inde
 	return out, nil
 }
 
-type filingResult struct {
-	entry    IndexEntry
-	filing   Filing
-	holdings []data.FundHolding
-	err      error
-}
-
 // loadRecentFilings reads filings from EDGAR one by one.
 func (run *fetchRun) loadRecentFilings(ctx context.Context, start time.Time) error {
-	logger := zerolog.Ctx(ctx)
-
 	entries, err := run.recentEntries(ctx, start)
 	if err != nil {
 		return err
 	}
 
-	logger.Info().Int("Filings", len(entries)).Str("Since", start.Format(time.DateOnly)).
+	zerolog.Ctx(ctx).Info().Int("Filings", len(entries)).Str("Since", start.Format(time.DateOnly)).
 		Msg("fund holdings: reading recent filings")
 
-	results := make(chan filingResult)
+	for len(entries) > 0 {
+		batch := entries[:min(filingBatch, len(entries))]
+		entries = entries[len(batch):]
 
-	go func() {
-		defer close(results)
-
-		var group errgroup.Group
-
-		group.SetLimit(filingWorkers)
-
-		for _, entry := range entries {
-			group.Go(func() error {
-				results <- run.readFiling(ctx, entry)
-
-				return nil
-			})
+		portfolios, err := run.readFilings(ctx, batch)
+		if err != nil {
+			return err
 		}
 
-		_ = group.Wait()
-	}()
-
-	var (
-		failures int
-		skipped  []string
-	)
-
-	for result := range results {
-		if result.err != nil {
-			failures++
-
-			if ctx.Err() == nil {
-				logger.Warn().Err(result.err).Str("Accession", result.entry.Accession).Msg("fund holdings: filing failed")
-			}
-
-			continue
+		if err := run.save(ctx, portfolios); err != nil {
+			return err
 		}
 
-		run.filings++
-
-		if portfolio := run.portfolioOf(result); portfolio != nil {
-			run.emit(portfolio)
-			continue
-		}
-
-		// Not a library fund, or replaced by a later filing. Saved filings
-		// need no record: their portfolio row shows they were read.
-		skipped = append(skipped, result.entry.Accession)
-
-		if len(skipped) >= recordEvery {
-			if err := run.recordLoads(ctx, skipped); err != nil {
-				logger.Error().Err(err).Msg("fund holdings: skipped filings will be read again next run")
-			}
-
-			skipped = nil
-		}
-	}
-
-	if ctx.Err() != nil {
-		return ctx.Err()
-	}
-
-	if err := run.recordLoads(ctx, skipped); err != nil {
-		return err
-	}
-
-	if failures > 0 {
-		return fmt.Errorf("%d of %d recent filings failed", failures, len(entries))
+		run.filings += len(batch)
 	}
 
 	return nil
 }
 
-// readFiling downloads and parses a filing and matches its holdings. It
-// changes nothing in run, so it can be called concurrently.
-func (run *fetchRun) readFiling(ctx context.Context, entry IndexEntry) filingResult {
-	result := filingResult{entry: entry}
+// readFilings downloads filings and returns the portfolios of library funds
+// among them, in the order of the entries.
+func (run *fetchRun) readFilings(ctx context.Context, entries []IndexEntry) ([]*Portfolio, error) {
+	read := make([]*Portfolio, len(entries))
 
-	body, err := run.client.Get(ctx, entry.URL(edgar.Host))
-	if err != nil {
-		result.err = err
+	group, ctx := errgroup.WithContext(ctx)
+	group.SetLimit(filingWorkers)
 
-		return result
-	}
-
-	result.filing, result.holdings, result.err = ParseFiling(body, entry)
-
-	if run.index.Find(result.filing) == nil {
-		result.holdings = nil
-
-		return result
-	}
-
-	for i := range result.holdings {
-		run.matcher.Match(&result.holdings[i])
-	}
-
-	return result
-}
-
-// portfolioOf returns the portfolio to save for a filing, or nil.
-func (run *fetchRun) portfolioOf(result filingResult) *data.FundPortfolio {
-	fund := run.index.Find(result.filing)
-	if fund == nil || !result.filing.usable() {
-		return nil
-	}
-
-	portfolio := result.filing.portfolio(fund, run.fetchedAt)
-	if !run.needed(portfolio) {
-		return nil
-	}
-
-	SetHoldings(portfolio, result.holdings)
-
-	return portfolio
-}
-
-// logCoverage logs how many holdings matched a library asset and which
-// library funds have no portfolio stored.
-func (run *fetchRun) logCoverage(logger *zerolog.Logger) {
-	covered := make(map[string]bool)
-	for key := range run.stored {
-		covered[key.fundID] = true
-	}
-
-	found := make(map[string]bool)
-
-	for id, fund := range run.index.funds() {
-		if covered[id] {
-			for _, asset := range fund.Assets {
-				found[asset.Ticker] = true
+	for i, entry := range entries {
+		group.Go(func() error {
+			body, err := run.client.Get(ctx, entry.URL(edgar.Host))
+			if err != nil {
+				return fmt.Errorf("filing %s: %w", entry.Accession, err)
 			}
+
+			filing, holdings, err := ParseFiling(body, entry)
+			if err != nil {
+				// It will not read better next time, so go on without it.
+				zerolog.Ctx(ctx).Error().Err(err).Str("Accession", entry.Accession).Msg("fund holdings: skipped unreadable filing")
+
+				return nil
+			}
+
+			if fund := run.index.Find(filing); fund != nil && filing.usable() {
+				read[i] = &Portfolio{Fund: fund, ReportDate: filing.ReportDate, Accession: filing.Accession, Holdings: holdings}
+			}
+
+			return nil
+		})
+	}
+
+	if err := group.Wait(); err != nil {
+		return nil, err
+	}
+
+	portfolios := make([]*Portfolio, 0, len(read))
+
+	for _, portfolio := range read {
+		if portfolio != nil {
+			portfolios = append(portfolios, portfolio)
 		}
 	}
 
-	event := logger.Info().
-		Int("DataSets", run.bulkFiles).
-		Int("RecentFilings", run.filings).
-		Int("Holdings", run.holdings).
-		Int("Derivatives", run.derivatives).
-		Int("Matched", run.matched)
-
-	if securities := run.holdings - run.derivatives; securities > 0 {
-		event = event.Float64("MatchedPercent", 100*float64(run.matched)/float64(securities))
-	}
-
-	if !run.filtered {
-		var missed []string
-
-		for ticker := range run.funds {
-			if !found[ticker] {
-				missed = append(missed, ticker)
-			}
-		}
-
-		sort.Strings(missed)
-
-		event = event.Int("ActiveFunds", len(run.funds)).
-			Int("Missed", len(missed)).
-			Strs("MissedSample", missed[:min(len(missed), maxMissedListed)])
-	}
-
-	event.Msg("fund holdings: coverage summary")
+	return portfolios, nil
 }

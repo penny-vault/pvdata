@@ -35,7 +35,8 @@ const (
 )
 
 type MappingResponse struct {
-	Data []*OpenFigiAsset `json:"data"`
+	Data  []*OpenFigiAsset `json:"data"`
+	Error string           `json:"error"`
 }
 
 type OpenFigiAsset struct {

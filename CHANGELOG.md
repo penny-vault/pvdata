@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- SEC Fund Holdings now stores fund holdings as index snapshots, the same way index constituents are stored, so funds and indexes can be read together from `indices_snapshot`. Each fund ticker has one snapshot per report date that lists every security it held, with its ticker, FIGI, and weight. The `fund_portfolios` and `fund_holdings` tables are gone.
+- If you already have a SEC Fund Holdings subscription, delete it before upgrading, then subscribe again. Add the new subscription to your published `indices_snapshot` view with `pvdata publish` after its first run.
+- Derivatives and securities without a FIGI are no longer stored. Short positions have a negative weight.
+- Style and Size reads fund holdings from `indices_snapshot`. It uses the latest snapshot on or before each month end, and no longer waits for the date the fund filed it.
+
+### Fixed
+
+- Fund holdings in large companies such as Apple, Micron, Johnson & Johnson, Intel, and Exxon are now matched to your assets. When no asset has a holding's CUSIP, it is looked up on OpenFIGI, the asset is found by its FIGI, and the CUSIP is saved on the asset for next time.
+- Fund holdings that are reported with an ISIN but no CUSIP, such as many positions in Chubb, Garmin, and UBS, are now matched to your assets by ISIN. Those that are not in your assets, mostly stocks that trade only abroad, are left out.
+- Assets now store their ISIN when a fund reports it, so it can be used to find them.
+- Refreshing an asset no longer erases its stored CUSIPs and ISINs when the new data has none.
+- Massive Stock Tickers no longer marks stocks inactive while they are still trading, as happened to Royal Caribbean and Medtronic, and makes such stocks active again on the next run. An asset is active when at least two of these agree: Massive lists it, Nasdaq's daily symbol files list it, and Tiingo shows it traded in the last five trading days.
+- An asset that is no longer listed becomes inactive right away when Massive gives its end date, and otherwise after 14 days in a row. It now always gets an end date. If one of the three sources cannot be read, assets that depend on it keep their status. The Tiingo check needs a Tiingo subscription.
+- Stocks on the Texas Stock Exchange and NYSE Arca now show their exchange the next time they are refreshed.
+
 ## [0.12.0] - 2026-12-19
 
 ### Added

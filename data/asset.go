@@ -69,6 +69,7 @@ const (
 	NYSEMktExchange Exchange = "XASE"
 	NMFQSExchange   Exchange = "NMFQS"
 	ARCAExchange    Exchange = "ARCX"
+	TexasExchange   Exchange = "TXSE"
 	IndexExchange   Exchange = "INDEX"
 	OTCExchange     Exchange = "OTC"
 	UnknownExchange Exchange = "UNK"
@@ -724,8 +725,10 @@ func (asset *Asset) SaveDB(ctx context.Context, tbl string, dbConn *pgxpool.Conn
 		cik = EXCLUDED.cik,
 		organization_permid = COALESCE(NULLIF(EXCLUDED.organization_permid, ''), %[1]s.organization_permid),
 		instrument_permid = COALESCE(NULLIF(EXCLUDED.instrument_permid, ''), %[1]s.instrument_permid),
-		cusips = EXCLUDED.cusips,
-		isins = EXCLUDED.isins,
+		cusips = (SELECT array_agg(DISTINCT cusip ORDER BY cusip)
+			FROM unnest(%[1]s.cusips || EXCLUDED.cusips) AS cusip WHERE cusip <> ''),
+		isins = (SELECT array_agg(DISTINCT isin ORDER BY isin)
+			FROM unnest(%[1]s.isins || EXCLUDED.isins) AS isin WHERE isin <> ''),
 		other_identifiers = EXCLUDED.other_identifiers,
 		similar_tickers = EXCLUDED.similar_tickers,
 		tags = EXCLUDED.tags,

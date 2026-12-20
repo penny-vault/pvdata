@@ -20,12 +20,12 @@ import (
 	"context"
 	"errors"
 	"io"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/penny-vault/pvdata/data"
 	"github.com/penny-vault/pvdata/provider/edgar"
 )
 
@@ -68,7 +68,7 @@ func ReadBulkFilings(ctx context.Context, archive *zip.Reader) ([]Filing, error)
 	byAccession := make(map[string]*Filing)
 
 	err := eachRow(ctx, archive, "SUBMISSION.tsv",
-		[]string{"ACCESSION_NUMBER", "FILING_DATE", "SUB_TYPE", "REPORT_ENDING_PERIOD", "REPORT_DATE"},
+		[]string{"ACCESSION_NUMBER", "FILING_DATE", "SUB_TYPE", "REPORT_DATE"},
 		func(row edgar.Row) {
 			form := strings.TrimSpace(row.Get("SUB_TYPE"))
 			if form != formNPORT && form != formNPORTAmended {
@@ -77,11 +77,9 @@ func ReadBulkFilings(ctx context.Context, archive *zip.Reader) ([]Filing, error)
 
 			accession := strings.Clone(row.Get("ACCESSION_NUMBER"))
 			byAccession[accession] = &Filing{
-				Accession:     accession,
-				Form:          strings.Clone(form),
-				Filed:         parseBulkDate(row.Get("FILING_DATE")),
-				ReportDate:    parseBulkDate(row.Get("REPORT_DATE")),
-				FiscalYearEnd: parseBulkDate(row.Get("REPORT_ENDING_PERIOD")),
+				Accession:  accession,
+				Filed:      parseBulkDate(row.Get("FILING_DATE")),
+				ReportDate: parseBulkDate(row.Get("REPORT_DATE")),
 			}
 		})
 	if err != nil {
@@ -100,15 +98,10 @@ func ReadBulkFilings(ctx context.Context, archive *zip.Reader) ([]Filing, error)
 	}
 
 	err = eachRow(ctx, archive, "FUND_REPORTED_INFO.tsv",
-		[]string{"ACCESSION_NUMBER", "SERIES_NAME", "SERIES_ID", "TOTAL_ASSETS", "TOTAL_LIABILITIES", "NET_ASSETS", "CASH_NOT_RPTD_IN_C_OR_D"},
+		[]string{"ACCESSION_NUMBER", "SERIES_ID"},
 		func(row edgar.Row) {
 			if filing, ok := byAccession[row.Get("ACCESSION_NUMBER")]; ok {
-				filing.FundName = strings.Clone(cleanText(row.Get("SERIES_NAME")))
 				filing.SeriesID = strings.Clone(cleanSeriesID(row.Get("SERIES_ID")))
-				filing.TotalAssets = parseNumber(row.Get("TOTAL_ASSETS"))
-				filing.TotalLiabilities = parseNumber(row.Get("TOTAL_LIABILITIES"))
-				filing.NetAssets = parseNumber(row.Get("NET_ASSETS"))
-				filing.CashNotInHoldings = parseNumber(row.Get("CASH_NOT_RPTD_IN_C_OR_D"))
 			}
 		})
 	if err != nil {
@@ -144,46 +137,41 @@ type portfolioKey struct {
 // LatestPortfolios returns the portfolio, without holdings, of each library
 // fund and report date in filings, which must be in filing order. The latest
 // filing wins.
-func LatestPortfolios(filings []Filing, index *FundIndex, fetchedAt time.Time) []*data.FundPortfolio {
-	latest := make(map[portfolioKey]*data.FundPortfolio)
+func LatestPortfolios(filings []Filing, index *FundIndex) []*Portfolio {
+	var all []*Portfolio
+
+	latest := make(map[portfolioKey]*Portfolio)
 
 	for i := range filings {
 		filing := &filings[i]
-		if !filing.usable() {
+
+		fund := index.Find(*filing)
+		if fund == nil || !filing.usable() {
 			continue
 		}
 
-		if fund := index.Find(*filing); fund != nil {
-			latest[portfolioKey{fund.ID, filing.ReportDate}] = filing.portfolio(fund, fetchedAt)
-		}
+		portfolio := &Portfolio{Fund: fund, ReportDate: filing.ReportDate, Accession: filing.Accession}
+		latest[portfolioKey{fund.ID, filing.ReportDate}] = portfolio
+		all = append(all, portfolio)
 	}
 
-	out := make([]*data.FundPortfolio, 0, len(latest))
-	for _, portfolio := range latest {
-		out = append(out, portfolio)
-	}
-
-	sort.Slice(out, func(i, j int) bool {
-		return filedBefore(out[i].Filed, out[i].SourceAccession, out[j].Filed, out[j].SourceAccession)
+	return slices.DeleteFunc(all, func(portfolio *Portfolio) bool {
+		return latest[portfolioKey{portfolio.Fund.ID, portfolio.ReportDate}] != portfolio
 	})
-
-	return out
 }
 
 var holdingColumns = []string{
-	"ACCESSION_NUMBER", "HOLDING_ID", "ISSUER_NAME", "ISSUER_LEI", "ISSUER_TITLE", "ISSUER_CUSIP",
-	"BALANCE", "UNIT", "CURRENCY_CODE", "CURRENCY_VALUE", "PERCENTAGE", "PAYOFF_PROFILE",
-	"ASSET_CAT", "ISSUER_TYPE", "INVESTMENT_COUNTRY", "FAIR_VALUE_LEVEL", "DERIVATIVE_CAT",
+	"ACCESSION_NUMBER", "HOLDING_ID", "ISSUER_CUSIP", "PERCENTAGE", "PAYOFF_PROFILE", "ASSET_CAT", "DERIVATIVE_CAT",
 }
 
-// ReadBulkHoldings fills in the holdings of the portfolios and passes each
-// complete one to emit. The rows of a filing are not together in the file,
-// so it reads the file several times, taking at most maxHoldings each time
-// (or one filing, if larger).
-func ReadBulkHoldings(ctx context.Context, archive *zip.Reader, portfolios []*data.FundPortfolio, matcher Matcher, maxHoldings int, emit func(*data.FundPortfolio)) error {
+// ReadBulkHoldings fills in the holdings of the portfolios and passes complete
+// ones to save, some at a time. The rows of a filing are not together in the
+// file, so it reads the file several times, taking at most maxHoldings each
+// time (or one filing, if larger).
+func ReadBulkHoldings(ctx context.Context, archive *zip.Reader, portfolios []*Portfolio, maxHoldings int, save func([]*Portfolio) error) error {
 	counts := make(map[string]int, len(portfolios))
 	for _, portfolio := range portfolios {
-		counts[portfolio.SourceAccession] = 0
+		counts[portfolio.Accession] = 0
 	}
 
 	if err := eachRow(ctx, archive, "FUND_REPORTED_HOLDING.tsv", holdingColumns, func(row edgar.Row) {
@@ -196,28 +184,23 @@ func ReadBulkHoldings(ctx context.Context, archive *zip.Reader, portfolios []*da
 
 	for start := 0; start < len(portfolios); {
 		end, total := start, 0
-		for end < len(portfolios) && (end == start || total+counts[portfolios[end].SourceAccession] <= maxHoldings) {
-			total += counts[portfolios[end].SourceAccession]
+		for end < len(portfolios) && (end == start || total+counts[portfolios[end].Accession] <= maxHoldings) {
+			total += counts[portfolios[end].Accession]
 			end++
 		}
 
 		batch := portfolios[start:end]
 
-		if err := readHoldingBatch(ctx, archive, batch, counts, total); err != nil {
+		if err := readHoldingBatch(ctx, archive, batch, counts); err != nil {
 			return err
 		}
 
-		for i, portfolio := range batch {
-			for j := range portfolio.Holdings {
-				matcher.Match(&portfolio.Holdings[j])
-			}
-
-			SetHoldings(portfolio, portfolio.Holdings)
-			emit(portfolio)
-
-			// The receiver owns the holdings now; let them go once saved.
-			batch[i] = nil
+		if err := save(batch); err != nil {
+			return err
 		}
+
+		// Let the saved holdings go.
+		clear(batch)
 
 		start = end
 	}
@@ -225,72 +208,51 @@ func ReadBulkHoldings(ctx context.Context, archive *zip.Reader, portfolios []*da
 	return nil
 }
 
-type holdingRef struct {
-	portfolio *data.FundPortfolio
-	position  int
-}
+func readHoldingBatch(ctx context.Context, archive *zip.Reader, batch []*Portfolio, counts map[string]int) error {
+	byAccession := make(map[string]*Portfolio, len(batch))
+	total := 0
 
-func readHoldingBatch(ctx context.Context, archive *zip.Reader, batch []*data.FundPortfolio, counts map[string]int, total int) error {
-	byAccession := make(map[string]*data.FundPortfolio, len(batch))
 	for _, portfolio := range batch {
-		portfolio.Holdings = make([]data.FundHolding, 0, counts[portfolio.SourceAccession])
-		byAccession[portfolio.SourceAccession] = portfolio
+		portfolio.Holdings = make([]Holding, 0, counts[portfolio.Accession])
+		byAccession[portfolio.Accession] = portfolio
+		total += counts[portfolio.Accession]
 	}
 
-	refs := make(map[string]holdingRef, total)
+	type position struct {
+		portfolio *Portfolio
+		at        int
+	}
+
+	byID := make(map[string]position, total)
 
 	if err := eachRow(ctx, archive, "FUND_REPORTED_HOLDING.tsv", holdingColumns, func(row edgar.Row) {
 		portfolio, ok := byAccession[row.Get("ACCESSION_NUMBER")]
-		if !ok || isNestedDerivative(row) {
+		if !ok {
 			return
 		}
 
-		refs[row.Get("HOLDING_ID")] = holdingRef{portfolio, len(portfolio.Holdings)}
-		portfolio.Holdings = append(portfolio.Holdings, data.FundHolding{
-			IssuerName:         cleanText(row.Get("ISSUER_NAME")),
-			Title:              cleanText(row.Get("ISSUER_TITLE")),
-			IssuerLEI:          cleanText(row.Get("ISSUER_LEI")),
-			CUSIP:              cleanCUSIP(row.Get("ISSUER_CUSIP")),
-			Balance:            parseNumber(row.Get("BALANCE")),
-			Units:              cleanText(row.Get("UNIT")),
-			CurrencyCode:       cleanText(row.Get("CURRENCY_CODE")),
-			ValueUSD:           parseNumber(row.Get("CURRENCY_VALUE")),
-			PercentOfNetAssets: parseNumber(row.Get("PERCENTAGE")),
-			PayoffProfile:      strings.TrimSpace(row.Get("PAYOFF_PROFILE")),
-			AssetCategory:      cleanText(row.Get("ASSET_CAT")),
-			IssuerCategory:     cleanText(row.Get("ISSUER_TYPE")),
-			DerivativeCategory: cleanText(row.Get("DERIVATIVE_CAT")),
-			Country:            cleanText(row.Get("INVESTMENT_COUNTRY")),
-			FairValueLevel:     parseFairValueLevel(row.Get("FAIR_VALUE_LEVEL")),
+		byID[strings.Clone(row.Get("HOLDING_ID"))] = position{portfolio, len(portfolio.Holdings)}
+		portfolio.Holdings = append(portfolio.Holdings, Holding{
+			CUSIP:              strings.Clone(cleanCUSIP(row.Get("ISSUER_CUSIP"))),
+			Weight:             parseWeight(row.Get("PERCENTAGE"), row.Get("PAYOFF_PROFILE")),
+			AssetCategory:      strings.Clone(cleanText(row.Get("ASSET_CAT"))),
+			DerivativeCategory: strings.Clone(cleanText(row.Get("DERIVATIVE_CAT"))),
 		})
 	}); err != nil {
 		return err
 	}
 
-	// A holding has one row per identifier; the first of each kind wins.
-	return eachRow(ctx, archive, "IDENTIFIERS.tsv", []string{"HOLDING_ID", "IDENTIFIER_ISIN", "IDENTIFIER_TICKER"},
-		func(row edgar.Row) {
-			ref, ok := refs[row.Get("HOLDING_ID")]
-			if !ok {
-				return
-			}
+	// ISINs are in a table of their own.
+	return eachRow(ctx, archive, "IDENTIFIERS.tsv", []string{"HOLDING_ID", "IDENTIFIER_ISIN"}, func(row edgar.Row) {
+		isin := cleanISIN(row.Get("IDENTIFIER_ISIN"))
+		if isin == "" {
+			return
+		}
 
-			holding := &ref.portfolio.Holdings[ref.position]
-			if holding.ISIN == "" {
-				holding.ISIN = strings.Clone(cleanISIN(row.Get("IDENTIFIER_ISIN")))
-			}
-
-			if holding.ReportedTicker == "" {
-				holding.ReportedTicker = strings.Clone(cleanText(row.Get("IDENTIFIER_TICKER")))
-			}
-		})
-}
-
-// isNestedDerivative reports whether a row is the contract underneath an
-// option or swaption. The data sets list it as a position of its own, with
-// the value of the option, but without the fields every position has.
-func isNestedDerivative(row edgar.Row) bool {
-	return row.Get("DERIVATIVE_CAT") != "" && row.Get("PAYOFF_PROFILE") == "" && row.Get("FAIR_VALUE_LEVEL") == ""
+		if found, ok := byID[row.Get("HOLDING_ID")]; ok {
+			found.portfolio.Holdings[found.at].ISIN = strings.Clone(isin)
+		}
+	})
 }
 
 // parseBulkDate parses a data set date such as 24-JUL-2026.

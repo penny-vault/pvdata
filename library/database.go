@@ -384,7 +384,6 @@ func (myLibrary *Library) SaveObservations(queue <-chan *data.Observation, wg *s
 	metricsBufs := map[uuid.UUID]*metricBuffer{}
 	fundamentalsBufs := map[uuid.UUID]*fundamentalBuffer{}
 	intradayBufs := map[uuid.UUID]*intradayBuffer{}
-	incomplete := incompleteFiles{}
 
 	// Snapshot the disable flag at run start so toggles mid-run cannot
 	// land us in a half-committed state. When disabled, intraday rows
@@ -596,26 +595,6 @@ func (myLibrary *Library) SaveObservations(queue <-chan *data.Observation, wg *s
 		if elem.AnalyticSnapshot != nil && subscription.DataTablesMap[data.AnalyticKey] != "" {
 			if err := elem.AnalyticSnapshot.SaveDB(ctx, subscription.DataTablesMap[data.AnalyticKey], conn); err != nil {
 				log.Error().Err(err).Msg("cannot save analytics to database")
-				failures.Add(subscription.ID, 1)
-			}
-		}
-
-		if elem.FundPortfolio != nil {
-			if err := elem.FundPortfolio.SaveDB(ctx, subscription.DataTablesMap[data.FundPortfolioKey],
-				subscription.DataTablesMap[data.FundHoldingKey], conn); err != nil {
-				log.Error().Err(err).Msg("cannot save fund portfolio to database")
-				failures.Add(subscription.ID, 1)
-				incomplete.add(subscription.ID, elem.FundPortfolio)
-			}
-		}
-
-		if elem.FundPortfolioLoad != nil && subscription.DataTablesMap[data.FundPortfolioKey] != "" {
-			label := elem.FundPortfolioLoad.Label
-
-			if incomplete.has(subscription.ID, label) {
-				log.Warn().Str("File", label).Msg("some fund portfolios were not saved; the file will be read again next run")
-			} else if err := elem.FundPortfolioLoad.SaveDB(ctx, subscription.DataTablesMap[data.FundPortfolioKey], conn); err != nil {
-				log.Error().Err(err).Str("File", label).Msg("cannot record loaded file; it will be read again next run")
 				failures.Add(subscription.ID, 1)
 			}
 		}

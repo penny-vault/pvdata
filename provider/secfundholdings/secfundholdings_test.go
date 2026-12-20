@@ -19,6 +19,7 @@ import (
 	"archive/zip"
 	"context"
 	"os"
+	"slices"
 	"time"
 
 	. "github.com/onsi/ginkgo/v2"
@@ -65,13 +66,11 @@ var sampleClasses = map[string]edgar.FundClass{
 }
 
 var _ = Describe("provider", func() {
-	It("is registered as sec-fund-holdings with both data types", func() {
+	It("is registered as sec-fund-holdings and stores index snapshots", func() {
 		Expect(provider.Map).To(HaveKey("sec-fund-holdings"))
 
 		dataset := provider.Map["sec-fund-holdings"].Datasets()["Fund Holdings"]
-		Expect(dataset.DataTypes).To(ConsistOf(
-			data.DataTypes[data.FundPortfolioKey], data.DataTypes[data.FundHoldingKey]))
-		Expect(dataset.DataTypes).NotTo(ContainElement(BeNil()))
+		Expect(dataset.DataTypes).To(ConsistOf(data.DataTypes[data.IndexSnapshotKey]))
 	})
 })
 
@@ -97,12 +96,18 @@ var _ = Describe("bulk data sets", func() {
 		), sampleClasses, nil)
 	})
 
-	load := func(matcher secfundholdings.Matcher, maxHoldings int) map[string]*data.FundPortfolio {
-		out := make(map[string]*data.FundPortfolio)
-		portfolios := secfundholdings.LatestPortfolios(filings, index, time.Now())
+	load := func(maxHoldings int) map[string]*secfundholdings.Portfolio {
+		out := make(map[string]*secfundholdings.Portfolio)
+		portfolios := secfundholdings.LatestPortfolios(filings, index)
 
-		Expect(secfundholdings.ReadBulkHoldings(context.Background(), &archive.Reader, portfolios, matcher, maxHoldings,
-			func(portfolio *data.FundPortfolio) { out[portfolio.SourceAccession] = portfolio })).To(Succeed())
+		Expect(secfundholdings.ReadBulkHoldings(context.Background(), &archive.Reader, portfolios, maxHoldings,
+			func(batch []*secfundholdings.Portfolio) error {
+				for _, portfolio := range batch {
+					out[portfolio.Accession] = portfolio
+				}
+
+				return nil
+			})).To(Succeed())
 
 		return out
 	}
@@ -121,60 +126,46 @@ var _ = Describe("bulk data sets", func() {
 		Expect(filings[0].ReportDate).To(Equal(day("2026-05-31")))
 		Expect(filings[0].CIK).To(Equal(1105076))
 		Expect(filings[1].SeriesID).To(Equal("S000033795"))
-		Expect(filings[1].FiscalYearEnd).To(Equal(day("2026-10-31")))
-	})
-
-	It("stores one portfolio with every share class", func() {
-		portfolio := load(secfundholdings.Matcher{}, 1000)[arbitrageAccession]
-		Expect(portfolio.FundID).To(Equal("S000006440"))
-		Expect(portfolio.Tickers).To(Equal([]string{"ARBFX", "ARBNX"}))
-		Expect(portfolio.CompositeFigis).To(Equal([]string{"TESTARBFX", "TESTARBNX"}))
-	})
-
-	It("leaves out bonds but still counts them", func() {
-		portfolio := load(secfundholdings.Matcher{}, 1000)[arbitrageAccession]
-		Expect(portfolio.NumHoldings).To(Equal(95))
-		Expect(portfolio.Holdings).To(HaveLen(94))
-		Expect(portfolio.Holdings).NotTo(ContainElement(HaveField("AssetCategory", "DBT")))
-	})
-
-	It("keeps the cash a fund reports apart from its positions", func() {
-		portfolio := load(secfundholdings.Matcher{}, 1000)[mfsAccession]
-		Expect(portfolio.CashNotInHoldings).To(HaveValue(Equal(7364103.86)))
 	})
 
 	It("gives the same holdings as the filings' own XML", func() {
-		portfolios := load(secfundholdings.Matcher{}, 1000)
+		portfolios := load(1000)
+
+		// Neither source has the same order, and the bulk file also lists the
+		// contract underneath an option, so compare without derivatives.
+		securities := func(holdings []secfundholdings.Holding) []secfundholdings.Holding {
+			return slices.DeleteFunc(holdings, func(holding secfundholdings.Holding) bool {
+				return holding.DerivativeCategory != ""
+			})
+		}
 
 		for _, filing := range filings {
-			entry := secfundholdings.IndexEntry{Form: filing.Form, CIK: filing.CIK, Filed: filing.Filed, Accession: filing.Accession}
+			entry := secfundholdings.IndexEntry{CIK: filing.CIK, Filed: filing.Filed, Accession: filing.Accession}
 
 			fromXML, holdings, err := secfundholdings.ParseFiling(readFile(filing.Accession+".xml"), entry)
 			Expect(err).NotTo(HaveOccurred())
 			Expect(fromXML).To(Equal(filing))
 
-			portfolio := &data.FundPortfolio{}
-			secfundholdings.SetHoldings(portfolio, holdings)
-			Expect(portfolio.NumHoldings).To(Equal(portfolios[filing.Accession].NumHoldings))
-			Expect(portfolio.Holdings).To(ConsistOf(portfolios[filing.Accession].Holdings))
+			holdings = securities(holdings)
+			Expect(holdings).NotTo(BeEmpty())
+			Expect(holdings).To(ContainElement(HaveField("ISIN", HavePrefix("US"))))
+			Expect(holdings).To(ConsistOf(securities(portfolios[filing.Accession].Holdings)))
 		}
 	})
 
 	It("gives the same result when it reads the file in several passes", func() {
-		Expect(load(secfundholdings.Matcher{}, 1)).To(HaveLen(2))
-		Expect(load(secfundholdings.Matcher{}, 1)[mfsAccession].Holdings).
-			To(Equal(load(secfundholdings.Matcher{}, 1000)[mfsAccession].Holdings))
+		Expect(load(1)).To(HaveLen(2))
+		Expect(load(1)[mfsAccession].Holdings).To(Equal(load(1000)[mfsAccession].Holdings))
 	})
 
 	It("keeps the latest filing for a fund and report date", func() {
 		amended := filings[0]
 		amended.Accession = "0001410368-26-099999"
-		amended.Form = "NPORT-P/A"
 		amended.Filed = day("2026-08-01")
 
-		portfolios := secfundholdings.LatestPortfolios([]secfundholdings.Filing{filings[0], amended}, index, time.Now())
+		portfolios := secfundholdings.LatestPortfolios([]secfundholdings.Filing{filings[0], amended}, index)
 		Expect(portfolios).To(HaveLen(1))
-		Expect(portfolios[0].SourceAccession).To(Equal(amended.Accession))
+		Expect(portfolios[0].Accession).To(Equal(amended.Accession))
 	})
 
 	It("skips filings with impossible dates", func() {
@@ -182,7 +173,7 @@ var _ = Describe("bulk data sets", func() {
 		future.ReportDate = day("2062-05-31")
 		missing.ReportDate = time.Time{}
 
-		Expect(secfundholdings.LatestPortfolios([]secfundholdings.Filing{future, missing}, index, time.Now())).To(BeEmpty())
+		Expect(secfundholdings.LatestPortfolios([]secfundholdings.Filing{future, missing}, index)).To(BeEmpty())
 	})
 
 	It("stops when the run is cancelled", func() {
@@ -194,23 +185,6 @@ var _ = Describe("bulk data sets", func() {
 	})
 })
 
-var _ = DescribeTable("SetHoldings",
-	func(holding data.FundHolding, kept bool) {
-		portfolio := &data.FundPortfolio{}
-		secfundholdings.SetHoldings(portfolio, []data.FundHolding{holding})
-		Expect(portfolio.NumHoldings).To(Equal(1))
-		Expect(len(portfolio.Holdings) == 1).To(Equal(kept))
-	},
-	Entry("leaves out a bond", data.FundHolding{AssetCategory: "DBT"}, false),
-	Entry("leaves out a loan", data.FundHolding{AssetCategory: "LON"}, false),
-	Entry("leaves out a mortgage-backed security", data.FundHolding{AssetCategory: "ABS-MBS"}, false),
-	Entry("keeps a stock", data.FundHolding{AssetCategory: "EC"}, true),
-	Entry("keeps a cash-like holding", data.FundHolding{AssetCategory: "STIV"}, true),
-	Entry("keeps a derivative", data.FundHolding{AssetCategory: "DIR", DerivativeCategory: "SWP"}, true),
-	Entry("keeps a holding with no category", data.FundHolding{}, true),
-	Entry("keeps a library asset filed as debt", data.FundHolding{AssetCategory: "DBT", CompositeFigi: "TESTSPY"}, true),
-)
-
 var _ = Describe("FilesToLoad", func() {
 	files := []edgar.BulkFile{{Label: "2026q1"}, {Label: "2026q2"}, {Label: "2026q3"}}
 
@@ -220,14 +194,13 @@ var _ = Describe("FilesToLoad", func() {
 		files[2].PeriodEnd = day("2026-09-30")
 	})
 
-	It("selects files not yet loaded, including one that failed earlier", func() {
-		loaded := map[string]bool{"2026q1": true, "2026q3": true}
-		Expect(secfundholdings.FilesToLoad(files, loaded, time.Time{})).To(Equal(files[1:2]))
+	It("selects every file on the first run", func() {
+		Expect(secfundholdings.FilesToLoad(files, time.Time{})).To(Equal(files))
 	})
 
-	It("selects only the files a lookback covers, loaded or not", func() {
-		loaded := map[string]bool{"2026q2": true}
-		Expect(secfundholdings.FilesToLoad(files, loaded, day("2026-05-01"))).To(Equal(files[1:]))
+	It("selects only the files that can hold filings since a date", func() {
+		Expect(secfundholdings.FilesToLoad(files, day("2026-05-01"))).To(Equal(files[1:]))
+		Expect(secfundholdings.FilesToLoad(files, day("2026-12-12"))).To(BeEmpty())
 	})
 })
 
@@ -311,27 +284,4 @@ var _ = Describe("FundIndex", func() {
 		Expect(index.Find(filing(36405, "S000002848", "")).Assets).To(HaveLen(2))
 		Expect(index.Find(filing(36405, "S000002839", ""))).To(BeNil())
 	})
-})
-
-var _ = Describe("Matcher", func() {
-	apple := asset("AAPL", data.CommonStock)
-	apple.CUSIP = []string{"037833100"}
-
-	shell := asset("SHEL", data.ADRC)
-	shell.ISIN = []string{"GB00BP6MXD84"}
-
-	matcher := secfundholdings.Matcher{Assets: data.BuildAssetIndex([]*data.Asset{apple, shell})}
-
-	DescribeTable("matches by identifier",
-		func(holding data.FundHolding, ticker string) {
-			Expect(matcher.Match(&holding)).To(Equal(ticker != ""))
-			Expect(holding.Ticker).To(Equal(ticker))
-		},
-		Entry("CUSIP", data.FundHolding{CUSIP: "037833100"}, "AAPL"),
-		Entry("the CUSIP inside a US ISIN", data.FundHolding{ISIN: "US0378331005"}, "AAPL"),
-		Entry("ISIN", data.FundHolding{ISIN: "GB00BP6MXD84"}, "SHEL"),
-		Entry("not a reported ticker alone", data.FundHolding{ReportedTicker: "AAPL"}, ""),
-		Entry("not an option filed under the stock's CUSIP", data.FundHolding{CUSIP: "037833100", DerivativeCategory: "OPT"}, ""),
-		Entry("not an unknown security", data.FundHolding{CUSIP: "594918104"}, ""),
-	)
 })
