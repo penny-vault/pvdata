@@ -16,6 +16,7 @@
 package pvanalytics
 
 import (
+	"context"
 	"fmt"
 	"math"
 	"time"
@@ -24,6 +25,7 @@ import (
 	. "github.com/onsi/gomega"
 
 	"github.com/penny-vault/pvdata/data"
+	pvlibrary "github.com/penny-vault/pvdata/library"
 	"github.com/penny-vault/pvdata/provider"
 )
 
@@ -51,10 +53,29 @@ func testStock(ticker, company string, marketCap, value, growth float64) stock {
 }
 
 var _ = Describe("provider", func() {
-	It("is registered with an analytic dataset", func() {
-		Expect(provider.Map).To(HaveKey("pvanalytics"))
-		Expect(provider.Map["pvanalytics"].Datasets()[datasetName].DataTypes).To(
-			ConsistOf(data.DataTypes[data.AnalyticKey]))
+	It("is registered with an Analytics dataset", func() {
+		Expect(provider.Map).To(HaveKey("pv-analytics-calculator"))
+
+		calculator := provider.Map["pv-analytics-calculator"]
+		Expect(calculator.Name()).To(Equal("PV Analytics Calculator"))
+
+		dataset := calculator.Datasets()["Analytics"]
+		Expect(dataset.DataTypes).To(ConsistOf(data.DataTypes[data.AnalyticKey]))
+		Expect(dataset.ConfigDescription).To(HaveKey("calculations"))
+		Expect(dataset.CheckConfig(map[string]string{"calculations": "style-and-size"})).To(Succeed())
+	})
+
+	It("fails a run whose calculations setting is empty or unknown", func() {
+		for _, setting := range []string{"", "momentum"} {
+			out := make(chan *data.Observation, 1)
+			exit := make(chan data.RunSummary, 1)
+
+			fetchAnalytics(context.Background(),
+				&pvlibrary.Subscription{Config: map[string]string{"calculations": setting}}, out, exit)
+
+			Expect((<-exit).Status).To(Equal(data.RunFailed))
+			Expect(out).To(BeEmpty())
+		}
 	})
 })
 
@@ -407,6 +428,7 @@ var _ = Describe("newSnapshot", func() {
 		snapshot := newSnapshot(day("2026-11-30"), []stock{{ticker: "X", figi: "S"}}, map[string]scores{"S": sized},
 			[]*portfolio{fund}, map[string]scores{"F": sized})
 
+		Expect(snapshot.Series).To(ConsistOf(data.StyleScore, data.SizeScore, data.ValueScore, data.GrowthScore))
 		Expect(snapshot.Analytics).To(Equal([]data.Analytic{
 			{Ticker: "VTI", CompositeFigi: "F", Series: data.SizeScore, Value: 120, Coverage: 1},
 			{Ticker: "X", CompositeFigi: "S", Series: data.SizeScore, Value: 120, Coverage: 1},

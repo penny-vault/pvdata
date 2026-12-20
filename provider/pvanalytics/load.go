@@ -96,8 +96,8 @@ func monthEnds(ctx context.Context, conn *pgxpool.Conn) ([]time.Time, error) {
 	return out, nil
 }
 
-// storedDates returns the dates already calculated.
-func storedDates(ctx context.Context, conn *pgxpool.Conn, tbl string) (map[time.Time]bool, error) {
+// storedDates returns the dates that have any of the series.
+func storedDates(ctx context.Context, conn *pgxpool.Conn, tbl string, series []string) (map[time.Time]bool, error) {
 	out := make(map[time.Time]bool)
 
 	err := each(ctx, conn, func(scan func(...any) error) error {
@@ -109,7 +109,7 @@ func storedDates(ctx context.Context, conn *pgxpool.Conn, tbl string) (map[time.
 		out[day] = true
 
 		return nil
-	}, fmt.Sprintf(`SELECT DISTINCT event_date FROM %s`, tbl))
+	}, fmt.Sprintf(`SELECT DISTINCT event_date FROM %s WHERE series = ANY($1)`, tbl), series)
 	if err != nil {
 		return nil, fmt.Errorf("read calculated dates: %w", err)
 	}

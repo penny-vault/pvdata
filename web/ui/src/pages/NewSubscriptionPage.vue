@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { getProviders, createSubscription } from '@/lib/api'
+import { choicesMade, type ConfigOptions } from '@/lib/settings'
+import ConfigChoices from '@/components/ConfigChoices.vue'
 import Stepper from 'primevue/stepper'
 import StepList from 'primevue/steplist'
 import StepPanels from 'primevue/steppanels'
@@ -53,18 +55,29 @@ const datasetOptions = computed(() => {
   }))
 })
 
-const hasConfigKeys = computed(() => {
-  const desc = selectedProviderData.value?.config_description || {}
-  return Object.keys(desc).length > 0
-})
+const selectedDatasetData = computed(() =>
+  selectedProviderData.value?.datasets[selectedDataset.value]
+)
 
+// The provider's settings and those of the chosen dataset.
+const configDescription = computed<Record<string, string>>(() => ({
+  ...selectedProviderData.value?.config_description,
+  ...selectedDatasetData.value?.config_description,
+}))
+
+const configOptions = computed<ConfigOptions>(() => selectedDatasetData.value?.config_options || {})
+
+const hasConfigKeys = computed(() => Object.keys(configDescription.value).length > 0)
+
+watch([selectedProvider, selectedDataset], () => { configEntries.value = [] })
+
+// Settings with choices start with all of them ticked.
 function populateConfigKeys() {
   if (configEntries.value.length === 0) {
-    const desc = selectedProviderData.value?.config_description || {}
-    const keys = Object.keys(desc)
-    configEntries.value = keys.length > 0
-      ? keys.map(k => ({ key: k, value: '' }))
-      : [{ key: '', value: '' }]
+    configEntries.value = Object.keys(configDescription.value).map(key => ({
+      key,
+      value: (configOptions.value[key] || []).map(o => o.value).join(','),
+    }))
   }
 }
 
@@ -227,16 +240,22 @@ onMounted(async () => {
               <div style="display: flex; flex-direction: column; gap: 1.25rem">
                 <div v-for="(entry, i) in configEntries" :key="i">
                   <label style="display: block; margin-bottom: 0.25rem; font-weight: 600">{{ entry.key }}</label>
-                  <InputText v-model="entry.value" style="width: 100%; max-width: 500px" />
-                  <div v-if="selectedProviderData?.config_description?.[entry.key]" style="font-size: 12px; opacity: 0.5; margin-top: 0.25rem">
-                    {{ selectedProviderData.config_description[entry.key] }}
+                  <div v-if="configOptions[entry.key]">
+                    <div style="font-size: 12px; opacity: 0.5; margin-bottom: 0.75rem">{{ configDescription[entry.key] }}</div>
+                    <ConfigChoices v-model="entry.value" :options="configOptions[entry.key]" />
                   </div>
+                  <template v-else>
+                    <InputText v-model="entry.value" style="width: 100%; max-width: 500px" />
+                    <div v-if="configDescription[entry.key]" style="font-size: 12px; opacity: 0.5; margin-top: 0.25rem">
+                      {{ configDescription[entry.key] }}
+                    </div>
+                  </template>
                 </div>
               </div>
 
               <div style="display: flex; justify-content: space-between; margin-top: 1.5rem">
                 <Button label="Back" severity="secondary" icon="pi pi-arrow-left" @click="activateCallback('3')" />
-                <Button label="Next" icon="pi pi-arrow-right" iconPos="right" @click="activateCallback('5')" />
+                <Button label="Next" icon="pi pi-arrow-right" iconPos="right" :disabled="!choicesMade(configEntries, configOptions)" @click="activateCallback('5')" />
               </div>
             </div>
           </StepPanel>

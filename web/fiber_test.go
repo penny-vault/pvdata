@@ -16,6 +16,7 @@
 package web
 
 import (
+	"encoding/json"
 	"io"
 	"io/fs"
 	"net/http"
@@ -25,7 +26,24 @@ import (
 	"github.com/gofiber/fiber/v3"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
+
+	"github.com/penny-vault/pvdata/provider"
 )
+
+// choicesProvider has one dataset with a setting shown as checkboxes.
+type choicesProvider struct{}
+
+func (choicesProvider) Name() string                         { return "Test Choices" }
+func (choicesProvider) Description() string                  { return "" }
+func (choicesProvider) ConfigDescription() map[string]string { return nil }
+
+func (choicesProvider) Datasets() map[string]provider.Dataset {
+	return map[string]provider.Dataset{"Colors": {
+		Name:              "Colors",
+		ConfigDescription: map[string]string{"colors": "Which colors:"},
+		ConfigOptions:     map[string][]provider.ConfigOption{"colors": {{Value: "red", Name: "Red"}}},
+	}}
+}
 
 var _ = Describe("Fiber app", func() {
 	var app *fiber.App
@@ -73,6 +91,27 @@ var _ = Describe("Fiber app", func() {
 		Expect(resp.StatusCode).To(Equal(http.StatusOK))
 		Expect(resp.Header.Get("Content-Type")).To(HavePrefix("application/json"))
 		Expect(body).To(ContainSubstring(`"version"`))
+	})
+
+	It("describes providers by name, with each dataset's settings", func() {
+		api := fiber.New()
+		api.Get("/providers", GetProviders)
+
+		provider.Map["test-choices"] = choicesProvider{}
+
+		DeferCleanup(func() { delete(provider.Map, "test-choices") })
+
+		resp, err := api.Test(httptest.NewRequest(http.MethodGet, "/providers", nil))
+		Expect(err).NotTo(HaveOccurred())
+
+		var got map[string]ProviderResponse
+
+		Expect(json.NewDecoder(resp.Body).Decode(&got)).To(Succeed())
+		Expect(got["test-choices"].Name).To(Equal("Test Choices"))
+
+		dataset := got["test-choices"].Datasets["Colors"]
+		Expect(dataset.ConfigDescription).To(HaveKeyWithValue("colors", "Which colors:"))
+		Expect(dataset.ConfigOptions["colors"]).To(Equal([]provider.ConfigOption{{Value: "red", Name: "Red"}}))
 	})
 
 	It("allows the default development origins", func() {

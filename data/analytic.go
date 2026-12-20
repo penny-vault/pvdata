@@ -46,9 +46,12 @@ type Analytic struct {
 	Coverage      float64
 }
 
-// AnalyticSnapshot holds everything a provider calculated for one date.
+// AnalyticSnapshot holds everything one calculation produced for one date.
 type AnalyticSnapshot struct {
 	EventDate time.Time
+	// Series names every series of the calculation. Saving replaces only
+	// these, because calculations share a table.
+	Series []string
 	// PeriodStart is set when the snapshot stands for a period, such as a
 	// month. Saving it replaces every date from PeriodStart to EventDate.
 	PeriodStart time.Time
@@ -79,8 +82,8 @@ func (snapshot *AnalyticSnapshot) SaveDB(ctx context.Context, tbl string, dbConn
 		start = snapshot.EventDate
 	}
 
-	if _, err := tx.Exec(ctx, fmt.Sprintf(`DELETE FROM %s WHERE event_date BETWEEN $1 AND $2`, tbl),
-		start, snapshot.EventDate); err != nil {
+	if _, err := tx.Exec(ctx, fmt.Sprintf(`DELETE FROM %s WHERE event_date BETWEEN $1 AND $2 AND series = ANY($3)`, tbl),
+		start, snapshot.EventDate, snapshot.Series); err != nil {
 		return fmt.Errorf("replace %s: %w", tbl, err)
 	}
 

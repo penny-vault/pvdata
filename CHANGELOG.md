@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- The `pvanalytics` provider is now PV Analytics Calculator (`pv-analytics-calculator`). Its one dataset, Analytics, covers every calculation, and you choose which ones to run with checkboxes. Style and Size is the first. All of a subscription's calculations are stored in one table. If you have a Style and Size subscription, delete it and subscribe again, because it can no longer run.
+- The website shows provider names instead of their internal keys when you create a subscription, and asks for settings that belong to a single dataset.
+
 ### Fixed
 
 - The website footer shows the release version, such as `v0.12.1`, instead of a commit hash.

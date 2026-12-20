@@ -41,6 +41,10 @@ func NewSubscription(providerName, datasetName string, config map[string]string,
 		return nil, ErrDatasetNotFound
 	}
 
+	if err := datasetObj.CheckConfig(config); err != nil {
+		return nil, err
+	}
+
 	dataTypes := datasetObj.DataTypes
 
 	// filter to selected types if specified

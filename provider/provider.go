@@ -123,6 +123,11 @@ type Dataset struct {
 	// dataset-level value.
 	ConfigDescription map[string]string
 
+	// ConfigOptions lists the choices of settings that are shown as
+	// checkboxes. The chosen values are stored separated by commas. Each key
+	// must also be in ConfigDescription.
+	ConfigOptions map[string][]ConfigOption
+
 	// Fetch is called when pvdata wants to retrieve measurements from the dataset. It
 	// passes a config with the provider configuration, a channel to write results to,
 	// a logger to write log messages to, and a channel to write progress.
