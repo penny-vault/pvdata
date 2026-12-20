@@ -19,6 +19,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/penny-vault/pvdata/data"
 	"github.com/rs/zerolog/log"
@@ -291,6 +292,27 @@ func (myLibrary *Library) MarkAbandonedRunsFailed(ctx context.Context) (int64, e
 	}
 
 	return tag.RowsAffected(), nil
+}
+
+// LastSuccessfulRun returns when the subscription's latest successful run
+// started, or the zero time when there is none.
+func (myLibrary *Library) LastSuccessfulRun(ctx context.Context, subscriptionID uuid.UUID) (time.Time, error) {
+	conn, err := myLibrary.AcquireWithTimeout(ctx)
+	if err != nil {
+		return time.Time{}, err
+	}
+	defer conn.Release()
+
+	var started *time.Time
+
+	if err := conn.QueryRow(ctx,
+		`SELECT max(start_time) FROM run_history WHERE subscription_id = $1 AND status = 'success'`,
+		subscriptionID,
+	).Scan(&started); err != nil || started == nil {
+		return time.Time{}, err
+	}
+
+	return *started, nil
 }
 
 // updateSubscriptionStats updates a subscription's stats after a successful run.

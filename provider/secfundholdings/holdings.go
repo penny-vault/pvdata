@@ -18,7 +18,7 @@ package secfundholdings
 import (
 	"math"
 	"regexp"
-	"slices"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -26,62 +26,89 @@ import (
 	"github.com/penny-vault/pvdata/data"
 )
 
+// firstYear is the year public N-PORT reports begin.
+const firstYear = 2019
+
 // Filing is the header of a Form N-PORT filing.
 type Filing struct {
-	Accession        string
-	Form             string
-	Filed            time.Time
-	ReportDate       time.Time
-	FiscalYearEnd    time.Time
-	CIK              int
-	Registrant       string
-	SeriesID         string
-	FundName         string
-	TotalAssets      *float64
-	TotalLiabilities *float64
-	NetAssets        *float64
-	// CashNotInHoldings is cash the fund reports apart from its positions.
-	CashNotInHoldings *float64
+	Accession  string
+	Filed      time.Time
+	ReportDate time.Time
+	CIK        int
+	Registrant string
+	SeriesID   string
 }
 
-// usable reports whether the filing has the dates its rows are keyed on.
+// usable reports whether the filing's dates make sense.
 func (filing *Filing) usable() bool {
-	return filing.ReportDate.Year() >= data.FundHoldingStartYear &&
+	return filing.ReportDate.Year() >= firstYear &&
 		!filing.Filed.IsZero() && !filing.ReportDate.After(filing.Filed)
 }
 
-// portfolio returns the fund's portfolio without its holdings.
-func (filing *Filing) portfolio(fund *Fund, fetchedAt time.Time) *data.FundPortfolio {
-	portfolio := &data.FundPortfolio{
-		FundID:            fund.ID,
-		ReportDate:        filing.ReportDate,
-		Tickers:           make([]string, 0, len(fund.Assets)),
-		CompositeFigis:    make([]string, 0, len(fund.Assets)),
-		SeriesID:          filing.SeriesID,
-		CIK:               strconv.Itoa(filing.CIK),
-		RegistrantName:    filing.Registrant,
-		FundName:          filing.FundName,
-		FiscalYearEnd:     filing.FiscalYearEnd,
-		TotalAssets:       filing.TotalAssets,
-		TotalLiabilities:  filing.TotalLiabilities,
-		NetAssets:         filing.NetAssets,
-		CashNotInHoldings: filing.CashNotInHoldings,
-		Filed:             filing.Filed,
-		SourceForm:        filing.Form,
-		SourceAccession:   filing.Accession,
-		FetchedAt:         fetchedAt,
+// Holding is one position in a filing. Resolver sets CompositeFigi and Ticker.
+type Holding struct {
+	CompositeFigi      string
+	Ticker             string
+	CUSIP              string
+	ISIN               string
+	AssetCategory      string
+	DerivativeCategory string
+	// Weight is the share of net assets, negative for a short position.
+	Weight float64
+}
+
+// Portfolio is what a fund held on a date. Its share classes hold it together.
+type Portfolio struct {
+	Fund       *Fund
+	ReportDate time.Time
+	Accession  string
+	Holdings   []Holding
+}
+
+// Snapshots returns the portfolio as one index snapshot for each share class.
+func (portfolio *Portfolio) Snapshots() []*data.IndexSnapshot {
+	constituents := portfolio.constituents()
+	out := make([]*data.IndexSnapshot, 0, len(portfolio.Fund.Assets))
+
+	for _, asset := range portfolio.Fund.Assets {
+		out = append(out, &data.IndexSnapshot{
+			IndexTicker:  asset.Ticker,
+			SnapshotDate: portfolio.ReportDate,
+			Constituents: constituents,
+		})
 	}
 
-	if portfolio.FundName == "" {
-		portfolio.FundName = filing.Registrant
+	return out
+}
+
+// constituents adds up the positions in each security, largest first.
+func (portfolio *Portfolio) constituents() []data.IndexConstituent {
+	position := make(map[string]int, len(portfolio.Holdings))
+	out := make([]data.IndexConstituent, 0, len(portfolio.Holdings))
+
+	for i := range portfolio.Holdings {
+		holding := &portfolio.Holdings[i]
+
+		if at, ok := position[holding.CompositeFigi]; ok {
+			out[at].Weight += holding.Weight
+			continue
+		}
+
+		position[holding.CompositeFigi] = len(out)
+		out = append(out, data.IndexConstituent{
+			Ticker: holding.Ticker, CompositeFigi: holding.CompositeFigi, Weight: holding.Weight,
+		})
 	}
 
-	for _, asset := range fund.Assets {
-		portfolio.Tickers = append(portfolio.Tickers, asset.Ticker)
-		portfolio.CompositeFigis = append(portfolio.CompositeFigis, asset.CompositeFigi)
-	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Weight != out[j].Weight {
+			return out[i].Weight > out[j].Weight
+		}
 
-	return portfolio
+		return out[i].CompositeFigi < out[j].CompositeFigi
+	})
+
+	return out
 }
 
 var (
@@ -89,10 +116,9 @@ var (
 	isinPattern  = regexp.MustCompile(`^[A-Z]{2}[0-9A-Z]{9}[0-9]$`)
 )
 
-// cleanText trims a value, drops N/A, and removes what Postgres cannot store as
-// text: NUL characters and invalid UTF-8.
+// cleanText trims a value and drops N/A.
 func cleanText(s string) string {
-	s = strings.TrimSpace(strings.ReplaceAll(strings.ToValidUTF8(s, ""), "\x00", ""))
+	s = strings.TrimSpace(s)
 	if strings.EqualFold(s, "N/A") {
 		return ""
 	}
@@ -111,13 +137,41 @@ func cleanCUSIP(s string) string {
 	return s
 }
 
+// cleanISIN returns a well-formed ISIN, or "" when it is mistyped.
 func cleanISIN(s string) string {
 	s = strings.ToUpper(strings.TrimSpace(s))
-	if !isinPattern.MatchString(s) || strings.Trim(s[2:], "0") == "" {
+	if !isinPattern.MatchString(s) || !validISINChecksum(s) {
 		return ""
 	}
 
 	return s
+}
+
+// validISINChecksum runs the Luhn check on an ISIN, with A as 10 to Z as 35.
+func validISINChecksum(isin string) bool {
+	sum, double := 0, false
+
+	add := func(digit int) {
+		if double {
+			digit *= 2
+		}
+
+		sum += digit/10 + digit%10
+		double = !double
+	}
+
+	for i := len(isin) - 1; i >= 0; i-- {
+		if isin[i] <= '9' {
+			add(int(isin[i] - '0'))
+			continue
+		}
+
+		value := int(isin[i]-'A') + 10
+		add(value % 10)
+		add(value / 10)
+	}
+
+	return sum%10 == 0
 }
 
 func cleanSeriesID(s string) string {
@@ -129,80 +183,17 @@ func cleanSeriesID(s string) string {
 	return s
 }
 
-func parseNumber(s string) *float64 {
-	value, err := strconv.ParseFloat(strings.TrimSpace(s), 64)
+// parseWeight turns a percent of net assets into a fraction. Funds report the
+// percent of a short position with either sign.
+func parseWeight(percent, payoffProfile string) float64 {
+	value, err := strconv.ParseFloat(strings.TrimSpace(percent), 64)
 	if err != nil || math.IsNaN(value) || math.IsInf(value, 0) {
-		return nil
+		return 0
 	}
 
-	return &value
-}
-
-// parseFairValueLevel returns 1, 2 or 3, or nil when the filing gives none.
-func parseFairValueLevel(s string) *int16 {
-	level, err := strconv.ParseInt(strings.TrimSpace(s), 10, 16)
-	if err != nil || level < 1 || level > 3 {
-		return nil
+	if strings.EqualFold(strings.TrimSpace(payoffProfile), "Short") {
+		value = -math.Abs(value)
 	}
 
-	out := int16(level)
-
-	return &out
-}
-
-// Matcher finds the library asset a holding is.
-type Matcher struct {
-	Assets data.AssetIndex
-}
-
-// Match sets the holding's composite FIGI and ticker from its CUSIP, the
-// CUSIP inside a US or Canadian ISIN, or its ISIN. Derivatives are left
-// alone: some funds report them under the CUSIP of the underlying security.
-func (m Matcher) Match(holding *data.FundHolding) bool {
-	if holding.DerivativeCategory != "" {
-		return false
-	}
-
-	var cusips, isins []string
-
-	if holding.CUSIP != "" {
-		cusips = append(cusips, holding.CUSIP)
-	}
-
-	if holding.ISIN != "" {
-		isins = append(isins, holding.ISIN)
-
-		if strings.HasPrefix(holding.ISIN, "US") || strings.HasPrefix(holding.ISIN, "CA") {
-			cusips = append(cusips, holding.ISIN[2:11])
-		}
-	}
-
-	asset, ok := m.Assets.Lookup(&data.Asset{CUSIP: cusips, ISIN: isins})
-	if !ok {
-		return false
-	}
-
-	holding.CompositeFigi = asset.CompositeFigi
-	holding.Ticker = asset.Ticker
-
-	return true
-}
-
-// SetHoldings counts the matched holdings and gives the portfolio those that
-// are stored. Debt is left out because it is over half of all holdings.
-func SetHoldings(portfolio *data.FundPortfolio, holdings []data.FundHolding) {
-	portfolio.NumHoldings = len(holdings)
-	portfolio.Holdings = slices.DeleteFunc(holdings, isUnmatchedDebt)
-}
-
-// isUnmatchedDebt reports whether a holding is a bond, loan or asset-backed
-// security. One that matched a library asset is a stock or fund filed under the
-// wrong category.
-func isUnmatchedDebt(holding data.FundHolding) bool {
-	if holding.CompositeFigi != "" || holding.DerivativeCategory != "" {
-		return false
-	}
-
-	return holding.AssetCategory == "DBT" || holding.AssetCategory == "LON" ||
-		strings.HasPrefix(holding.AssetCategory, "ABS-")
+	return value / 100
 }

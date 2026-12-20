@@ -24,7 +24,23 @@ var _ = DescribeTable("cleanText",
 	func(in, want string) { Expect(cleanText(in)).To(Equal(want)) },
 	Entry("trims", "  Apple Inc. ", "Apple Inc."),
 	Entry("drops a placeholder", "n/a", ""),
-	Entry("removes NUL characters", "Apple\x00 Inc.", "Apple Inc."),
-	Entry("removes invalid UTF-8", "Soci\xe9t\xe9", "Socit"),
-	Entry("keeps valid UTF-8", "Société", "Société"),
+)
+
+var _ = DescribeTable("cleanISIN",
+	func(in, want string) { Expect(cleanISIN(in)).To(Equal(want)) },
+	Entry("accepts a US ISIN", " us0378331005 ", "US0378331005"),
+	Entry("accepts an ISIN with letters", "KYG3730V1059", "KYG3730V1059"),
+	Entry("rejects a wrong check digit", "US9220428585", ""),
+	Entry("rejects a placeholder", "N/A", ""),
+	Entry("rejects zeros", "000000000000", ""),
+)
+
+var _ = DescribeTable("parseWeight",
+	func(percent, payoffProfile string, want float64) {
+		Expect(parseWeight(percent, payoffProfile)).To(BeNumerically("~", want, 1e-12))
+	},
+	Entry("turns percent into a fraction", "6.64", "Long", 0.0664),
+	Entry("keeps a short position negative", "-1.5", "Short", -0.015),
+	Entry("makes an unsigned short position negative", "1.5", "Short", -0.015),
+	Entry("reads a missing percent as zero", "N/A", "Long", 0.0),
 )

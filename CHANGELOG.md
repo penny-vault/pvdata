@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- SEC Fund Holdings now stores fund holdings as index snapshots, the same way index constituents are stored, so funds and indexes can be read together from `indices_snapshot`. Each fund ticker has one snapshot per report date that lists every security it held, with its ticker, FIGI, and weight. The `fund_portfolios` and `fund_holdings` tables are gone.
+- If you already have a SEC Fund Holdings subscription, delete it before upgrading, then subscribe again. Add the new subscription to your published `indices_snapshot` view with `pvdata publish` after its first run.
+- Derivatives and securities without a FIGI are no longer stored. Short positions have a negative weight.
+- Style and Size reads fund holdings from `indices_snapshot`. It uses the latest snapshot on or before each month end, and no longer waits for the date the fund filed it.
+
+### Fixed
+
+- Fund holdings in large companies such as Apple, Micron, Johnson & Johnson, Intel, and Exxon are now matched to your assets. When no asset has a holding's CUSIP, it is looked up on OpenFIGI, the asset is found by its FIGI, and the CUSIP is saved on the asset for next time.
+- Fund holdings that are reported with an ISIN but no CUSIP, such as many positions in Chubb, Garmin, and UBS, are now matched to your assets by ISIN. Those that are not in your assets, mostly stocks that trade only abroad, are left out.
+- Assets now store their ISIN when a fund reports it, so it can be used to find them.
+- Refreshing an asset no longer erases its stored CUSIPs and ISINs when the new data has none.
+
 ## [0.12.0] - 2026-12-19
 
 ### Added

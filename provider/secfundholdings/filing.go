@@ -25,8 +25,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/penny-vault/pvdata/data"
 )
 
 // Form types of public N-PORT reports.
@@ -73,37 +71,18 @@ func ParseFormIndex(body []byte) []IndexEntry {
 	return out
 }
 
-type xmlValue struct {
-	Value string `xml:"value,attr"`
-}
-
 type xmlHolding struct {
-	Name          string     `xml:"name"`
-	LEI           string     `xml:"lei"`
-	Title         string     `xml:"title"`
-	CUSIP         string     `xml:"cusip"`
-	ISINs         []xmlValue `xml:"identifiers>isin"`
-	Tickers       []xmlValue `xml:"identifiers>ticker"`
-	Balance       string     `xml:"balance"`
-	Units         string     `xml:"units"`
-	Currency      string     `xml:"curCd"`
-	OtherCurrency struct {
-		Code string `xml:"curCd,attr"`
-	} `xml:"currencyConditional"`
-	ValueUSD      string `xml:"valUSD"`
+	CUSIP string `xml:"cusip"`
+	ISIN  struct {
+		Value string `xml:"value,attr"`
+	} `xml:"identifiers>isin"`
 	Percent       string `xml:"pctVal"`
 	PayoffProfile string `xml:"payoffProfile"`
 	AssetCategory string `xml:"assetCat"`
 	OtherAsset    struct {
 		Category string `xml:"assetCat,attr"`
 	} `xml:"assetConditional"`
-	IssuerCategory string `xml:"issuerCat"`
-	OtherIssuer    struct {
-		Category string `xml:"issuerCat,attr"`
-	} `xml:"issuerConditional"`
-	Country        string `xml:"invCountry"`
-	FairValueLevel string `xml:"fairValLevel"`
-	Derivative     struct {
+	Derivative struct {
 		Contracts []struct {
 			Category string `xml:"derivCat,attr"`
 		} `xml:",any"`
@@ -120,32 +99,12 @@ func firstText(values ...string) string {
 	return ""
 }
 
-func (h *xmlHolding) holding() data.FundHolding {
-	out := data.FundHolding{
-		IssuerName:         cleanText(h.Name),
-		Title:              cleanText(h.Title),
-		IssuerLEI:          cleanText(h.LEI),
-		CUSIP:              cleanCUSIP(h.CUSIP),
-		Balance:            parseNumber(h.Balance),
-		Units:              cleanText(h.Units),
-		CurrencyCode:       firstText(h.Currency, h.OtherCurrency.Code),
-		ValueUSD:           parseNumber(h.ValueUSD),
-		PercentOfNetAssets: parseNumber(h.Percent),
-		PayoffProfile:      strings.TrimSpace(h.PayoffProfile),
-		AssetCategory:      firstText(h.AssetCategory, h.OtherAsset.Category),
-		IssuerCategory:     firstText(h.IssuerCategory, h.OtherIssuer.Category),
-		Country:            cleanText(h.Country),
-		FairValueLevel:     parseFairValueLevel(h.FairValueLevel),
-	}
-
-	for _, isin := range h.ISINs {
-		if out.ISIN == "" {
-			out.ISIN = cleanISIN(isin.Value)
-		}
-	}
-
-	for _, ticker := range h.Tickers {
-		out.ReportedTicker = firstText(out.ReportedTicker, ticker.Value)
+func (h *xmlHolding) holding() Holding {
+	out := Holding{
+		CUSIP:         cleanCUSIP(h.CUSIP),
+		ISIN:          cleanISIN(h.ISIN.Value),
+		Weight:        parseWeight(h.Percent, h.PayoffProfile),
+		AssetCategory: firstText(h.AssetCategory, h.OtherAsset.Category),
 	}
 
 	for _, contract := range h.Derivative.Contracts {
@@ -155,12 +114,12 @@ func (h *xmlHolding) holding() data.FundHolding {
 	return out
 }
 
-// ParseFiling reads an N-PORT XML document. The form, filing date, accession
-// number and CIK come from the index entry.
-func ParseFiling(body []byte, entry IndexEntry) (Filing, []data.FundHolding, error) {
-	filing := Filing{Accession: entry.Accession, Form: entry.Form, Filed: entry.Filed, CIK: entry.CIK}
+// ParseFiling reads an N-PORT XML document. The filing date, accession number
+// and CIK come from the index entry.
+func ParseFiling(body []byte, entry IndexEntry) (Filing, []Holding, error) {
+	filing := Filing{Accession: entry.Accession, Filed: entry.Filed, CIK: entry.CIK}
 
-	var holdings []data.FundHolding
+	var holdings []Holding
 
 	sawFund := false
 	decoder := xml.NewDecoder(bytes.NewReader(body))
@@ -183,11 +142,9 @@ func ParseFiling(body []byte, entry IndexEntry) (Filing, []data.FundHolding, err
 		switch start.Name.Local {
 		case "genInfo":
 			var info struct {
-				Registrant    string `xml:"regName"`
-				FundName      string `xml:"seriesName"`
-				SeriesID      string `xml:"seriesId"`
-				FiscalYearEnd string `xml:"repPdEnd"`
-				ReportDate    string `xml:"repPdDate"`
+				Registrant string `xml:"regName"`
+				SeriesID   string `xml:"seriesId"`
+				ReportDate string `xml:"repPdDate"`
 			}
 
 			if err := decoder.DecodeElement(&info, &start); err != nil {
@@ -196,26 +153,8 @@ func ParseFiling(body []byte, entry IndexEntry) (Filing, []data.FundHolding, err
 
 			sawFund = true
 			filing.Registrant = cleanText(info.Registrant)
-			filing.FundName = cleanText(info.FundName)
 			filing.SeriesID = cleanSeriesID(info.SeriesID)
-			filing.FiscalYearEnd, _ = time.Parse(time.DateOnly, strings.TrimSpace(info.FiscalYearEnd))
 			filing.ReportDate, _ = time.Parse(time.DateOnly, strings.TrimSpace(info.ReportDate))
-		case "fundInfo":
-			var info struct {
-				TotalAssets      string `xml:"totAssets"`
-				TotalLiabilities string `xml:"totLiabs"`
-				NetAssets        string `xml:"netAssets"`
-				Cash             string `xml:"cshNotRptdInCorD"`
-			}
-
-			if err := decoder.DecodeElement(&info, &start); err != nil {
-				return filing, nil, fmt.Errorf("parse %s: %w", entry.Accession, err)
-			}
-
-			filing.TotalAssets = parseNumber(info.TotalAssets)
-			filing.TotalLiabilities = parseNumber(info.TotalLiabilities)
-			filing.NetAssets = parseNumber(info.NetAssets)
-			filing.CashNotInHoldings = parseNumber(info.Cash)
 		case "invstOrSec":
 			var raw xmlHolding
 			if err := decoder.DecodeElement(&raw, &start); err != nil {

@@ -25,12 +25,13 @@ import (
 	. "github.com/onsi/gomega"
 
 	"github.com/penny-vault/pvdata/data"
+	"github.com/penny-vault/pvdata/figi"
 	"github.com/penny-vault/pvdata/provider/edgar"
 )
 
-// This spec reaches live SEC EDGAR. It uses no database.
+// This spec reaches live SEC EDGAR and OpenFIGI. It uses no database.
 var _ = Describe("Integration", func() {
-	It("reads the filings SPY and QQQ made since the newest bulk file", func() {
+	It("reads what SPY holds and finds its largest companies by CUSIP", func() {
 		ctx := context.Background()
 		client := edgar.NewClient("pvdata/1.0 integration-test@example.com", "")
 
@@ -48,33 +49,57 @@ var _ = Describe("Integration", func() {
 
 		funds := map[string]*data.Asset{
 			"SPY": {Ticker: "SPY", CompositeFigi: "TESTSPY", AssetType: data.ETF, Active: true},
-			"QQQ": {Ticker: "QQQ", CompositeFigi: "TESTQQQ", AssetType: data.ETF, Active: true},
 		}
 
-		sent := make(map[string]*data.FundPortfolio)
+		// The assets have no CUSIP, so each must be found through OpenFIGI.
+		stocks := map[string]string{
+			"AAPL": "BBG000B9XRY4", "MU": "BBG000C5Z1S3", "JNJ": "BBG000BMHYD1", "INTC": "BBG000C0G1D1",
+		}
+
+		var assets []*data.Asset
+		for ticker, composite := range stocks {
+			assets = append(assets, &data.Asset{Ticker: ticker, CompositeFigi: composite, Active: true})
+		}
+
+		saved := make(map[string]string)
+
+		var sent []*data.IndexSnapshot
+
 		run := &fetchRun{
-			client:    client,
-			fetchedAt: time.Now(),
-			funds:     funds,
-			index:     NewFundIndex(funds, classes, issuers),
-			filtered:  true,
-			loads:     make(map[string]bool),
-			stored:    make(map[portfolioKey]storedFiling),
-			send:      func(portfolio *data.FundPortfolio) { sent[portfolio.Tickers[0]] = portfolio },
+			client: client,
+			index:  NewFundIndex(funds, classes, issuers),
+			send:   func(snapshot *data.IndexSnapshot) { sent = append(sent, snapshot) },
+			resolver: &Resolver{
+				Assets:      data.BuildAssetIndex(assets),
+				LookupCUSIP: figi.LookupCUSIPs,
+				LookupISIN:  figi.LookupISINs,
+				SaveISINs:   func(context.Context, map[string]string) error { return nil },
+				SaveCUSIPs: func(_ context.Context, figis map[string]string) error {
+					for cusip, composite := range figis {
+						saved[composite] = cusip
+					}
+
+					return nil
+				},
+			},
 		}
 
-		// Each fund files once a quarter, so the last 100 days hold one.
+		// A fund files once a quarter, so the last 100 days hold one filing.
 		start := time.Now().UTC().AddDate(0, 0, -100).Truncate(24 * time.Hour)
 		Expect(run.loadRecentFilings(ctx, start)).To(Succeed())
 
-		Expect(sent).To(HaveKey("SPY"))
-		Expect(len(sent["SPY"].Holdings)).To(BeNumerically(">", 490))
-		Expect(sent).To(HaveKey("QQQ"))
-		Expect(len(sent["QQQ"].Holdings)).To(BeNumerically(">", 95))
+		Expect(sent).NotTo(BeEmpty())
+		Expect(sent[0].IndexTicker).To(Equal("SPY"))
+		Expect(len(sent[0].Constituents)).To(BeNumerically(">", 490))
 
-		// A second read finds nothing new.
-		read := run.filings
-		Expect(run.loadRecentFilings(ctx, start)).To(Succeed())
-		Expect(run.filings).To(Equal(read))
+		held := make(map[string]string)
+		for _, constituent := range sent[0].Constituents {
+			held[constituent.Ticker] = constituent.CompositeFigi
+		}
+
+		for ticker, composite := range stocks {
+			Expect(held).To(HaveKeyWithValue(ticker, composite))
+			Expect(saved).To(HaveKey(composite))
+		}
 	})
 })

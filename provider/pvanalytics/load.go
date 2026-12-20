@@ -28,7 +28,7 @@ import (
 )
 
 // requiredViews are the published views the scores are calculated from.
-var requiredViews = []string{"assets", "eod", "estimates", "fund_holdings", "fund_portfolios", "fundamentals", "metrics"}
+var requiredViews = []string{"assets", "eod", "estimates", "fundamentals", "indices_snapshot", "metrics"}
 
 const (
 	// minCoverage is the number of stocks with a market cap a date needs.
@@ -344,62 +344,40 @@ func companyOf(asset *data.Asset) string {
 	return asset.CompositeFigi
 }
 
-// loadPortfolios reads the latest portfolio each fund had filed by a date, with
-// its long positions in library assets.
+// loadPortfolios reads each fund's latest snapshot by a date, with its long
+// positions.
 func loadPortfolios(ctx context.Context, conn *pgxpool.Conn, asOf time.Time) ([]*portfolio, error) {
-	const latestPortfolios = `SELECT DISTINCT ON (fund_id) fund_id, report_date, tickers, composite_figis
-		FROM fund_portfolios
-		WHERE filed <= $1 AND report_date BETWEEN $2 AND $1
-		ORDER BY fund_id, report_date DESC`
-
-	oldest := asOf.AddDate(0, 0, -portfolioDays)
-	byFund := make(map[string]*portfolio)
-
 	var out []*portfolio
 
+	// Indexes are in the same view. Only snapshots of active funds count.
 	err := each(ctx, conn, func(scan func(...any) error) error {
 		var (
-			id     string
-			report time.Time
-			fund   portfolio
+			ticker, figi string
+			constituents []data.IndexConstituent
 		)
 
-		if err := scan(&id, &report, &fund.tickers, &fund.figis); err != nil {
+		if err := scan(&ticker, &figi, &constituents); err != nil {
 			return err
 		}
 
-		byFund[id] = &fund
-		out = append(out, &fund)
+		fund := &portfolio{tickers: []string{ticker}, figis: []string{figi}}
 
-		return nil
-	}, latestPortfolios, asOf, oldest)
-	if err != nil {
-		return nil, fmt.Errorf("load fund portfolios: %w", err)
-	}
-
-	err = each(ctx, conn, func(scan func(...any) error) error {
-		var (
-			id      string
-			p       position
-			percent float64
-		)
-
-		if err := scan(&id, &p.figi, &percent); err != nil {
-			return err
+		for _, held := range constituents {
+			if held.Weight > 0 {
+				fund.positions = append(fund.positions, position{held.CompositeFigi, held.Weight})
+			}
 		}
 
-		if fund, ok := byFund[id]; ok {
-			p.weight = percent / 100
-			fund.positions = append(fund.positions, p)
-		}
+		out = append(out, fund)
 
 		return nil
-	}, `WITH latest AS MATERIALIZED (`+latestPortfolios+`)
-		SELECT h.fund_id, h.composite_figi, h.percent_of_net_assets::float8
-		FROM fund_holdings h JOIN latest USING (fund_id, report_date)
-		WHERE h.report_date BETWEEN $2 AND $1 AND h.composite_figi IS NOT NULL
-			AND h.derivative_category IS NULL AND h.payoff_profile = 'Long' AND h.percent_of_net_assets > 0`,
-		asOf, oldest)
+	}, `SELECT DISTINCT ON (s.index_ticker) s.index_ticker, a.composite_figi, s.constituents
+		FROM indices_snapshot s JOIN assets a ON a.ticker = s.index_ticker
+		WHERE s.snapshot_date BETWEEN $2 AND $1 AND a.active AND a.composite_figi <> ''
+			AND a.asset_type::text = ANY($3)
+		ORDER BY s.index_ticker, s.snapshot_date DESC, a.last_updated DESC, a.composite_figi`,
+		asOf, asOf.AddDate(0, 0, -portfolioDays),
+		[]string{string(data.MutualFund), string(data.ETF), string(data.ETN), string(data.CEF)})
 	if err != nil {
 		return nil, fmt.Errorf("load fund holdings: %w", err)
 	}
