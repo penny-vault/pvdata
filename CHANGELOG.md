@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.12.2] - 2026-12-20
+
 ### Changed
 
 - The `pvanalytics` provider is now PV Analytics Calculator (`pv-analytics-calculator`). Its one dataset, Analytics, covers every calculation, and you choose which ones to run with checkboxes. Style and Size is the first. All of a subscription's calculations are stored in one table. If you have a Style and Size subscription, delete it and subscribe again, because it can no longer run.
@@ -359,7 +361,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `pvdata run` respects the `--lookback` flag for SEC imports.
 - SEC fundamentals accuracy improvements across many filer types.
 
-[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.12.1...HEAD
+[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.12.2...HEAD
+[0.12.2]: https://github.com/penny-vault/pvdata/compare/v0.12.1...v0.12.2
 [0.12.1]: https://github.com/penny-vault/pvdata/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/penny-vault/pvdata/compare/v0.11.3...v0.12.0
 [0.11.3]: https://github.com/penny-vault/pvdata/compare/v0.11.2...v0.11.3
