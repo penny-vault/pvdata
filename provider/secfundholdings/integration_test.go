@@ -61,6 +61,11 @@ var _ = Describe("Integration", func() {
 			assets = append(assets, &data.Asset{Ticker: ticker, CompositeFigi: composite, Active: true})
 		}
 
+		// SPY reports Linde with an ISIN and no CUSIP.
+		const linde = "BBG01FND0CC1"
+
+		assets = append(assets, &data.Asset{Ticker: "LIN", CompositeFigi: linde, Active: true})
+
 		saved := make(map[string]string)
 
 		var sent []*data.IndexSnapshot
@@ -90,7 +95,9 @@ var _ = Describe("Integration", func() {
 
 		Expect(sent).NotTo(BeEmpty())
 		Expect(sent[0].IndexTicker).To(Equal("SPY"))
-		Expect(len(sent[0].Constituents)).To(BeNumerically(">", 490))
+		// About 30 of its 500 stocks have no CUSIP, and are dropped because they
+		// are not among the assets above.
+		Expect(len(sent[0].Constituents)).To(BeNumerically(">", 460))
 
 		held := make(map[string]string)
 		for _, constituent := range sent[0].Constituents {
@@ -101,5 +108,7 @@ var _ = Describe("Integration", func() {
 			Expect(held).To(HaveKeyWithValue(ticker, composite))
 			Expect(saved).To(HaveKey(composite))
 		}
+
+		Expect(held).To(HaveKeyWithValue("LIN", linde))
 	})
 })
