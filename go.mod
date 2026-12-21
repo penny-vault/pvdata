@@ -12,10 +12,10 @@ require (
 	github.com/MicahParks/keyfunc/v3 v3.9.2
 	github.com/adrg/strutil v0.3.1
 	github.com/alphadose/haxmap v1.4.1
-	github.com/aws/aws-sdk-go-v2 v1.49.0
-	github.com/aws/aws-sdk-go-v2/credentials v1.21.8
+	github.com/aws/aws-sdk-go-v2 v1.51.1
+	github.com/aws/aws-sdk-go-v2/credentials v1.22.2
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.117.1
-	github.com/aws/smithy-go v1.28.13
+	github.com/aws/smithy-go v1.31.2
 	github.com/charmbracelet/x/term v0.2.2
 	github.com/georgysavva/scany/v2 v2.1.4
 	github.com/go-co-op/gocron/v2 v2.23.2
@@ -62,12 +62,12 @@ require (
 	github.com/apache/thrift v0.25.0 // indirect
 	github.com/atotto/clipboard v0.1.4 // indirect
 	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.7.29 // indirect
-	github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.15 // indirect
-	github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.15 // indirect
-	github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.15 // indirect
-	github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.27 // indirect
+	github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.19 // indirect
+	github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.19 // indirect
+	github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.19 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.31 // indirect
 	github.com/aws/aws-sdk-go-v2/service/internal/checksum v1.11.16 // indirect
-	github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.15 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.19 // indirect
 	github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.20.15 // indirect
 	github.com/aymerick/douceur v0.2.0 // indirect
 	github.com/bits-and-blooms/bitset v1.30.0 // indirect
