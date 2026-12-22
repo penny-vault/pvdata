@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.12.4] - 2026-12-22
+
 ### Fixed
 
 - PV Analytics Calculator keeps the past scores of funds that have since been delisted. Before, recalculating earlier months removed them.
@@ -371,7 +373,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `pvdata run` respects the `--lookback` flag for SEC imports.
 - SEC fundamentals accuracy improvements across many filer types.
 
-[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.12.3...HEAD
+[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.12.4...HEAD
+[0.12.4]: https://github.com/penny-vault/pvdata/compare/v0.12.3...v0.12.4
 [0.12.3]: https://github.com/penny-vault/pvdata/compare/v0.12.2...v0.12.3
 [0.12.2]: https://github.com/penny-vault/pvdata/compare/v0.12.1...v0.12.2
 [0.12.1]: https://github.com/penny-vault/pvdata/compare/v0.12.0...v0.12.1
