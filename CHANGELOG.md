@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- PV Analytics Calculator keeps the past scores of funds that have since been delisted. Before, recalculating earlier months removed them.
+
 ## [0.12.3] - 2026-12-20
 
 ### Changed

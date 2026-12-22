@@ -228,7 +228,7 @@ func calculateStyleAndSize(ctx context.Context, sub *pvlibrary.Subscription, emi
 			continue
 		}
 
-		portfolios, err := loadPortfolios(ctx, conn, date)
+		portfolios, err := lib.loadPortfolios(ctx, conn, date)
 		if err != nil {
 			return err
 		}
