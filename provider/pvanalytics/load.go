@@ -18,7 +18,9 @@ package pvanalytics
 import (
 	"context"
 	"fmt"
+	"maps"
 	"math"
+	"slices"
 	"strings"
 	"time"
 
@@ -40,6 +42,8 @@ const (
 	// portfolioDays is how old a fund's latest portfolio may be.
 	portfolioDays = 270
 )
+
+var fundTypes = []data.AssetType{data.MutualFund, data.ETF, data.ETN, data.CEF}
 
 // missingViews returns the required views that are not published.
 func missingViews(ctx context.Context, conn *pgxpool.Conn) ([]string, error) {
@@ -120,6 +124,7 @@ func storedDates(ctx context.Context, conn *pgxpool.Conn, tbl string, series []s
 // library holds what is read once and used for every date.
 type library struct {
 	stocks  []*data.Asset
+	funds   map[string][]*data.Asset // by ticker, which can be reused
 	actions map[string][]corporateAction
 	reports map[string][]report
 }
@@ -130,12 +135,20 @@ func loadLibrary(ctx context.Context, conn *pgxpool.Conn, start time.Time) (*lib
 		return nil, fmt.Errorf("load assets: %w", err)
 	}
 
-	lib := &library{actions: make(map[string][]corporateAction), reports: make(map[string][]report)}
+	lib := &library{
+		funds:   make(map[string][]*data.Asset),
+		actions: make(map[string][]corporateAction),
+		reports: make(map[string][]report),
+	}
 
 	for _, asset := range assets {
 		_, listed := pvindex.AllowedExchanges[asset.PrimaryExchange]
 		if listed && asset.AssetType == data.CommonStock && asset.CompositeFigi != "" {
 			lib.stocks = append(lib.stocks, asset)
+		}
+
+		if slices.Contains(fundTypes, asset.AssetType) && asset.CompositeFigi != "" {
+			lib.funds[asset.Ticker] = append(lib.funds[asset.Ticker], asset)
 		}
 	}
 
@@ -344,23 +357,67 @@ func companyOf(asset *data.Asset) string {
 	return asset.CompositeFigi
 }
 
+// fundOn returns the fund that used a ticker on a date, or nil. An active fund
+// counts even before its listing date, because many of those dates are too
+// late, but a fund that was listed on the date comes first.
+func (lib *library) fundOn(ticker string, asOf time.Time) *data.Asset {
+	var (
+		best     *data.Asset
+		bestRank int
+	)
+
+	for _, fund := range lib.funds[ticker] {
+		listed := pvindex.AssetAliveOn(fund, asOf)
+		rank := 0
+
+		switch {
+		case fund.Active && listed:
+			rank = 3
+		case listed && fund.DelistingDate != "":
+			rank = 2
+		case fund.Active:
+			rank = 1
+		}
+
+		if rank > bestRank || (rank > 0 && rank == bestRank && preferFund(fund, best)) {
+			best, bestRank = fund, rank
+		}
+	}
+
+	return best
+}
+
+// preferFund breaks ties: the record updated last, then the lower FIGI.
+func preferFund(a, b *data.Asset) bool {
+	if !a.LastUpdated.Equal(b.LastUpdated) {
+		return a.LastUpdated.After(b.LastUpdated)
+	}
+
+	return a.CompositeFigi < b.CompositeFigi
+}
+
 // loadPortfolios reads each fund's latest snapshot by a date, with its long
 // positions.
-func loadPortfolios(ctx context.Context, conn *pgxpool.Conn, asOf time.Time) ([]*portfolio, error) {
+func (lib *library) loadPortfolios(ctx context.Context, conn *pgxpool.Conn, asOf time.Time) ([]*portfolio, error) {
 	var out []*portfolio
 
-	// Indexes are in the same view. Only snapshots of active funds count.
+	// Indexes are in the same view, and have no fund.
 	err := each(ctx, conn, func(scan func(...any) error) error {
 		var (
-			ticker, figi string
+			ticker       string
 			constituents []data.IndexConstituent
 		)
 
-		if err := scan(&ticker, &figi, &constituents); err != nil {
+		if err := scan(&ticker, &constituents); err != nil {
 			return err
 		}
 
-		fund := &portfolio{tickers: []string{ticker}, figis: []string{figi}}
+		asset := lib.fundOn(ticker, asOf)
+		if asset == nil {
+			return nil
+		}
+
+		fund := &portfolio{tickers: []string{ticker}, figis: []string{asset.CompositeFigi}}
 
 		for _, held := range constituents {
 			if held.Weight > 0 {
@@ -371,13 +428,11 @@ func loadPortfolios(ctx context.Context, conn *pgxpool.Conn, asOf time.Time) ([]
 		out = append(out, fund)
 
 		return nil
-	}, `SELECT DISTINCT ON (s.index_ticker) s.index_ticker, a.composite_figi, s.constituents
-		FROM indices_snapshot s JOIN assets a ON a.ticker = s.index_ticker
-		WHERE s.snapshot_date BETWEEN $2 AND $1 AND a.active AND a.composite_figi <> ''
-			AND a.asset_type::text = ANY($3)
-		ORDER BY s.index_ticker, s.snapshot_date DESC, a.last_updated DESC, a.composite_figi`,
-		asOf, asOf.AddDate(0, 0, -portfolioDays),
-		[]string{string(data.MutualFund), string(data.ETF), string(data.ETN), string(data.CEF)})
+	}, `SELECT DISTINCT ON (index_ticker) index_ticker, constituents
+		FROM indices_snapshot
+		WHERE snapshot_date BETWEEN $2 AND $1 AND index_ticker = ANY($3)
+		ORDER BY index_ticker, snapshot_date DESC`,
+		asOf, asOf.AddDate(0, 0, -portfolioDays), slices.Collect(maps.Keys(lib.funds)))
 	if err != nil {
 		return nil, fmt.Errorf("load fund holdings: %w", err)
 	}

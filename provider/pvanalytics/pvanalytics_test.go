@@ -356,6 +356,66 @@ var _ = Describe("newStock", func() {
 	})
 })
 
+var _ = Describe("fundOn", func() {
+	fund := func(figi, listed, delisted string) *data.Asset {
+		asset := &data.Asset{Ticker: "FUND", CompositeFigi: figi, Active: delisted == "", ListingDate: listed + "T00:00:00Z"}
+		if delisted != "" {
+			asset.DelistingDate = delisted + "T00:00:00Z"
+		}
+
+		return asset
+	}
+
+	figiOn := func(date string, funds ...*data.Asset) string {
+		lib := &library{funds: map[string][]*data.Asset{"FUND": funds}}
+		if found := lib.fundOn("FUND", day(date)); found != nil {
+			return found.CompositeFigi
+		}
+
+		return ""
+	}
+
+	It("keeps the history of a fund that was delisted later", func() {
+		closed := fund("CLOSED", "2019-06-03", "2026-12-17")
+
+		Expect(figiOn("2019-05-31", closed)).To(BeEmpty())
+		Expect(figiOn("2026-11-30", closed)).To(Equal("CLOSED"))
+		Expect(figiOn("2026-12-17", closed)).To(BeEmpty())
+	})
+
+	It("counts an active fund before its listing date", func() {
+		Expect(figiOn("2020-06-30", fund("ACTIVE", "2026-07-14", ""))).To(Equal("ACTIVE"))
+	})
+
+	It("gives a reused ticker to the fund listed on the date", func() {
+		first, second := fund("FIRST", "2010-01-04", "2018-05-01"), fund("SECOND", "2021-03-01", "")
+
+		for _, funds := range [][]*data.Asset{{first, second}, {second, first}} {
+			Expect(figiOn("2017-12-29", funds...)).To(Equal("FIRST"))
+			Expect(figiOn("2021-03-31", funds...)).To(Equal("SECOND"))
+		}
+	})
+
+	It("leaves out an inactive fund without a delisting date", func() {
+		unknown := fund("UNKNOWN", "2010-01-04", "")
+		unknown.Active = false
+
+		Expect(figiOn("2017-12-29", unknown)).To(BeEmpty())
+	})
+
+	It("breaks a tie the same way in any order", func() {
+		older, newer := fund("A", "2010-01-04", ""), fund("B", "2010-01-04", "")
+		newer.LastUpdated = day("2026-01-02")
+
+		Expect(figiOn("2017-12-29", older, newer)).To(Equal("B"))
+		Expect(figiOn("2017-12-29", newer, older)).To(Equal("B"))
+	})
+
+	It("finds nothing for an index", func() {
+		Expect(figiOn("2017-12-29")).To(BeEmpty())
+	})
+})
+
 var _ = Describe("scoreFunds", func() {
 	stocks := map[string]scores{
 		"A": {value: [4]float64{100, 300, 60, 40}, coverage: [4]float64{1, 1, 1, 1}},
