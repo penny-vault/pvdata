@@ -27,7 +27,7 @@ require (
 	github.com/golang-migrate/migrate/v4 v4.20.1
 	github.com/google/uuid v1.6.0
 	github.com/gosimple/slug v1.15.0
-	github.com/jackc/pgx/v5 v5.13.0
+	github.com/jackc/pgx/v5 v5.14.0
 	github.com/klauspost/compress v1.21.0
 	github.com/kothar/go-backblaze v0.0.0-20210124194846-35409b867216
 	github.com/massive-com/client-go/v3 v3.16.0
