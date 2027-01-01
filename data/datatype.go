@@ -56,6 +56,7 @@ type Observation struct {
 	MarketHoliday     *MarketHoliday
 	Metric            *Metric
 	Rating            *AnalystRating
+	WealthSurvey      *WealthSurvey
 
 	ObservationDate  time.Time
 	SubscriptionID   uuid.UUID
@@ -133,6 +134,7 @@ const (
 	MetricKey            = "metric"
 	QuoteKey             = "quote"
 	RatingKey            = "rating"
+	WealthPercentileKey  = "wealth-percentile"
 )
 
 var DataTypes = map[string]*DataType{
@@ -738,6 +740,31 @@ CREATE INDEX IF NOT EXISTS %[1]s_analyst_id_date_idx ON %[1]s(analyst_id, event_
 		Version:       1,
 		IsPartitioned: true,
 		ViewGenerator: ratingViewGenerator{},
+	},
+	// The real columns are in dollars of dollar_year, the others in dollars
+	// of the survey year. The means, families and households describe the
+	// whole group and repeat on each of its percentiles.
+	WealthPercentileKey: {
+		Name:      WealthPercentileKey,
+		ViewName:  "wealth_percentiles",
+		DedupKeys: []string{"survey_year", "group_type", "group_name", "percentile"},
+		Schema: `CREATE TABLE %[1]s (
+survey_year         INTEGER NOT NULL,
+group_type          TEXT    NOT NULL,
+group_name          TEXT    NOT NULL,
+percentile          INTEGER NOT NULL CHECK (percentile BETWEEN 1 AND 99),
+net_worth           BIGINT  NOT NULL,
+real_net_worth      BIGINT  NOT NULL,
+mean_net_worth      BIGINT  NOT NULL,
+real_mean_net_worth BIGINT  NOT NULL,
+dollar_year         INTEGER NOT NULL,
+families            INTEGER NOT NULL,
+households          BIGINT  NOT NULL,
+PRIMARY KEY (survey_year, group_type, group_name, percentile)
+);`,
+		Migrations:    []string{},
+		Version:       0,
+		IsPartitioned: false,
 	},
 }
 

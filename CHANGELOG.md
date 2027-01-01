@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- The new Survey of Consumer Finances provider (`scf`) stores net worth percentiles of United States households for every Federal Reserve survey since 1989, for all households, by age, and by occupation. Values are in both survey-year and inflation-adjusted dollars. Each row also has its group's average net worth and the number of families surveyed. New surveys load automatically once the Federal Reserve publishes them.
+- Create the `wealth_percentiles` view with `pvdata publish` after the first run.
+
 ## [0.12.4] - 2026-12-22
 
 ### Fixed

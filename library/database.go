@@ -592,6 +592,13 @@ func (myLibrary *Library) SaveObservations(queue <-chan *data.Observation, wg *s
 			}
 		}
 
+		if elem.WealthSurvey != nil && subscription.DataTablesMap[data.WealthPercentileKey] != "" {
+			if err := elem.WealthSurvey.SaveDB(ctx, subscription.DataTablesMap[data.WealthPercentileKey], conn); err != nil {
+				log.Error().Err(err).Msg("cannot save wealth percentiles to database")
+				failures.Add(subscription.ID, 1)
+			}
+		}
+
 		if elem.AnalyticSnapshot != nil && subscription.DataTablesMap[data.AnalyticKey] != "" {
 			if err := elem.AnalyticSnapshot.SaveDB(ctx, subscription.DataTablesMap[data.AnalyticKey], conn); err != nil {
 				log.Error().Err(err).Msg("cannot save analytics to database")

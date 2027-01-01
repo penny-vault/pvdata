@@ -37,6 +37,8 @@ func defaultSortForDataType(datatype string) string {
 		return "event_date"
 	case "index-snapshot":
 		return "snapshot_date"
+	case "wealth-percentile":
+		return "survey_year"
 	default:
 		return ""
 	}
@@ -72,6 +74,8 @@ func indexedColumnsForDataType(datatype string) []string {
 		return []string{"ticker", "composite_figi", "name"}
 	case "market-holidays":
 		return []string{"exchange", "event_date"}
+	case "wealth-percentile":
+		return []string{"survey_year", "group_type", "group_name"}
 	default:
 		return []string{}
 	}
