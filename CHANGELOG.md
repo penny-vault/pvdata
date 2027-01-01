@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.13.0] - 2027-01-01
+
 ### Added
 
 - The new Survey of Consumer Finances provider (`scf`) stores net worth percentiles of United States households for every Federal Reserve survey since 1989, for all households, by age, and by occupation. Values are in both survey-year and inflation-adjusted dollars. Each row also has its group's average net worth and the number of families surveyed. New surveys load automatically once the Federal Reserve publishes them.
@@ -378,7 +380,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `pvdata run` respects the `--lookback` flag for SEC imports.
 - SEC fundamentals accuracy improvements across many filer types.
 
-[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.12.4...HEAD
+[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/penny-vault/pvdata/compare/v0.12.4...v0.13.0
 [0.12.4]: https://github.com/penny-vault/pvdata/compare/v0.12.3...v0.12.4
 [0.12.3]: https://github.com/penny-vault/pvdata/compare/v0.12.2...v0.12.3
 [0.12.2]: https://github.com/penny-vault/pvdata/compare/v0.12.1...v0.12.2
