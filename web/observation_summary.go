@@ -67,6 +67,11 @@ func summarizeObservation(obs *data.Observation) (string, string) {
 		return "fund_fee", fmt.Sprintf("%s expense ratio=%.4f%% %s",
 			f.Ticker, f.NetExpenseRatio*100, f.EffectiveDate.Format(dateFmt))
 
+	case obs.WealthSurvey != nil:
+		w := obs.WealthSurvey
+
+		return "wealth_survey", fmt.Sprintf("%d survey %d percentiles", w.SurveyYear, len(w.Percentiles))
+
 	case obs.AnalyticSnapshot != nil:
 		return "analytics", fmt.Sprintf("%d analytics %s",
 			len(obs.AnalyticSnapshot.Analytics), obs.AnalyticSnapshot.EventDate.Format(dateFmt))

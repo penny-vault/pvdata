@@ -55,6 +55,15 @@ var _ = Describe("summarizeObservation", func() {
 		Expect(summary).To(Equal("4 analytics 2026-11-30"))
 	})
 
+	It("summarizes a WealthSurvey", func() {
+		typ, summary := summarizeObservation(&data.Observation{WealthSurvey: &data.WealthSurvey{
+			SurveyYear:  2025,
+			Percentiles: make([]data.WealthPercentile, 99),
+		}})
+		Expect(typ).To(Equal("wealth_survey"))
+		Expect(summary).To(Equal("2025 survey 99 percentiles"))
+	})
+
 	It("summarizes an IndexChange", func() {
 		obs := &data.Observation{
 			IndexChange: &data.IndexChange{
