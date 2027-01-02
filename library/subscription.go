@@ -258,6 +258,11 @@ func (subscription *Subscription) SaveWithTx(ctx context.Context, tx pgx.Tx) err
 		subscription.CreatedBy = user.Username
 	}
 
+	// a nil map is stored as null, which the config column does not allow
+	if subscription.Config == nil {
+		subscription.Config = map[string]string{}
+	}
+
 	// create an entry in the subscription table
 	if _, err := tx.Exec(ctx, `INSERT INTO subscriptions
 ("id", "name", "provider", "dataset", "config", "data_tables", "data_types",
