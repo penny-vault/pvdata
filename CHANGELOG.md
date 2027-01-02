@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.13.1] - 2027-01-01
+
 ### Fixed
 
 - `pvdata subscriptions import` restores subscriptions that have no settings, such as Survey of Consumer Finances. Before, they failed to import.
@@ -384,7 +386,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `pvdata run` respects the `--lookback` flag for SEC imports.
 - SEC fundamentals accuracy improvements across many filer types.
 
-[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/penny-vault/pvdata/compare/v0.13.1...HEAD
+[0.13.1]: https://github.com/penny-vault/pvdata/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/penny-vault/pvdata/compare/v0.12.4...v0.13.0
 [0.12.4]: https://github.com/penny-vault/pvdata/compare/v0.12.3...v0.12.4
 [0.12.3]: https://github.com/penny-vault/pvdata/compare/v0.12.2...v0.12.3
