@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `pvdata subscriptions import` restores subscriptions that have no settings, such as Survey of Consumer Finances. Before, they failed to import.
+
 ## [0.13.0] - 2027-01-01
 
 ### Added
